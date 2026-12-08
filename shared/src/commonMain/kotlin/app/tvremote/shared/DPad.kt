@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
@@ -53,6 +55,9 @@ internal object Tok {
     val Key = Color(0xFF2C2B29) // key cap
     val Seam = Color(0xFF3B3A37) // pressed key
     val Bone = Color(0xFFEDEAE2) // printed legend
+    val Dim = Color(0xFFA5A29A) // worn legend
+    val Ok = Color(0xFF7CC27F) // status lamp
+    val Fault = Color(0xFFF0705A) // fault lamp
     val Signal = Color(0xFFF4BE1D) // the yellow key
     val KeyHighlight = Color(0xFF3F3E3A)
     val KeyLip = Color(0xFF000000)
@@ -73,7 +78,7 @@ internal enum class DPadKey(val label: String, val chevron: List<Offset>) {
  * (68dp arrows, 100dp OK, 10dp from the rim) at any [diameter].
  */
 @Composable
-internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp) {
+internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp, enabled: Boolean = true) {
     val arrowSize = diameter * (68f / 276f)
     val okSize = diameter * (100f / 276f)
     val rim = diameter * (10f / 276f)
@@ -83,7 +88,7 @@ internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp) {
     Box(Modifier.size(diameter).background(Tok.Panel, CircleShape), contentAlignment = AbsoluteAlignment.TopLeft) {
         @Composable
         fun Arrow(key: DPadKey, x: Dp, y: Dp) {
-            PhysicalKey(key.label, { onKey(key) }, Modifier.size(arrowSize).absoluteOffset(x, y), repeat = true) {
+            PhysicalKey(key.label, { onKey(key) }, Modifier.size(arrowSize).absoluteOffset(x, y), repeat = true, enabled = enabled) {
                 Chevron(key.chevron)
             }
         }
@@ -92,8 +97,8 @@ internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp) {
         Arrow(DPadKey.Left, rim, mid)
         Arrow(DPadKey.Right, far, mid)
         val okAt = (diameter - okSize) / 2
-        PhysicalKey(DPadKey.Ok.label, { onKey(DPadKey.Ok) }, Modifier.size(okSize).absoluteOffset(okAt, okAt), primary = true) {
-            BasicText(DPadKey.Ok.label, style = TextStyle(color = Tok.Ground, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+        PhysicalKey(DPadKey.Ok.label, { onKey(DPadKey.Ok) }, Modifier.size(okSize).absoluteOffset(okAt, okAt), primary = true, enabled = enabled) {
+            BasicText(DPadKey.Ok.label, style = TextStyle(color = if (enabled) Tok.Ground else Tok.Bone, fontSize = 20.sp, fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -110,26 +115,29 @@ private fun Chevron(points: List<Offset>) {
     }
 }
 
-/** A physical remote key. See [remoteKeyInput] for how it fires. */
+/** A physical remote key. See [remoteKeyInput] for how it fires. A disabled key is dimmed and inert. */
 @Composable
-private fun PhysicalKey(
+internal fun PhysicalKey(
     description: String,
     onPress: () -> Unit,
     modifier: Modifier,
     repeat: Boolean = false,
     primary: Boolean = false,
+    enabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val lit = primary && enabled
     val fill = when {
-        primary -> Tok.Signal
+        lit -> Tok.Signal
         pressed -> Tok.Seam
         else -> Tok.Key
     }
     Box(
         modifier
-            .keyCap(fill, if (primary) Tok.SignalLip else Tok.KeyLip, if (primary) null else Tok.KeyHighlight, pressed)
-            .remoteKeyInput(description, repeat, onPress) { pressed = it },
+            .alpha(if (enabled) 1f else 0.45f)
+            .keyCap(fill, if (lit) Tok.SignalLip else Tok.KeyLip, if (lit) null else Tok.KeyHighlight, pressed)
+            .remoteKeyInput(description, enabled, repeat, onPress) { pressed = it },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.offset(y = if (pressed) 2.dp else 0.dp), contentAlignment = Alignment.Center, content = content)
@@ -137,7 +145,7 @@ private fun PhysicalKey(
 }
 
 /** Draws a moulded round key: a 2dp lip below and a 1dp highlight along the top edge. */
-private fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean): Modifier =
+internal fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean): Modifier =
     drawBehind {
         val r = CornerRadius(size.height / 2f)
         val lipH = 2.dp.toPx()
@@ -156,8 +164,9 @@ private fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed:
  * keeps firing while held, like a real remote. [onPressedChange] drives the pressed look.
  */
 @Composable
-private fun Modifier.remoteKeyInput(
+internal fun Modifier.remoteKeyInput(
     description: String,
+    enabled: Boolean,
     repeat: Boolean,
     onPress: () -> Unit,
     onPressedChange: (Boolean) -> Unit,
@@ -169,8 +178,9 @@ private fun Modifier.remoteKeyInput(
     return clearAndSetSemantics {
         role = Role.Button
         contentDescription = description
-        onClick { fire(); true }
-    }.pointerInput(repeat) {
+        if (enabled) onClick { fire(); true } else disabled()
+    }.pointerInput(repeat, enabled) {
+        if (!enabled) return@pointerInput
         detectTapGestures(onPress = {
             pressedChange(true)
             // VirtualKey, not Android's TextHandleMove: that one is silent on iOS.
