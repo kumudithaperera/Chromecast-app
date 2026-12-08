@@ -28,6 +28,9 @@ class TransportException(val kind: Kind, message: String? = null) : Exception(me
         /** Nothing answered: refused, no route, or the connect timed out. */
         Unreachable,
 
+        /** The TV is there but nothing listens on that port (for the browser: the app isn't running). */
+        Refused,
+
         /** The TV answered but the TLS handshake failed. */
         Tls,
 

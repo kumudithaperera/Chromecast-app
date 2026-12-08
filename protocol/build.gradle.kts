@@ -4,7 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.multiplatform")
 }
 
-// commonMain (the wire format and watch notes) also builds for iOS. jvmMain is what Android and TV add.
+// commonMain (the wire format, watch notes and auth) also builds for iOS. jvmMain is what Android and TV add.
+// macosArm64 is only here so the native code runs in tests without a simulator.
 kotlin {
     jvm {
         compilerOptions {
@@ -13,6 +14,7 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    macosArm64()
 
     sourceSets {
         commonTest.dependencies {

@@ -59,6 +59,7 @@ object RemoteMessages {
     const val F_KEY_INJECT = 10
     const val F_START = 40
     const val F_SET_VOLUME_LEVEL = 50
+    const val F_APP_LINK_LAUNCH = 90
 
     /** Same device_info values androidtvremote2 sends, which TVs accept. */
     fun configure(features: Int) = ProtoWriter().message(F_CONFIGURE) {
@@ -79,6 +80,9 @@ object RemoteMessages {
         int(1, code)
         int(2, direction)
     }.toByteArray()
+
+    /** Opens [link] on the TV, for example `tvbrowser://home`. */
+    fun appLink(link: String) = ProtoWriter().message(F_APP_LINK_LAUNCH) { string(1, link) }.toByteArray()
 }
 
 sealed class RemoteException(message: String) : Exception(message) {
@@ -199,6 +203,10 @@ class RemoteSession(
 
     fun sendKey(code: Int) {
         if (isReady) send(RemoteMessages.key(code))
+    }
+
+    fun launchLink(link: String) {
+        if (isReady) send(RemoteMessages.appLink(link))
     }
 
     private fun send(bytes: ByteArray) {

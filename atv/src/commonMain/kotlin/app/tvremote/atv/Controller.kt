@@ -284,6 +284,11 @@ class TvController(
         session?.sendKey(code)
     }
 
+    /** Opens an app link on the TV, such as `tvbrowser://home`. Does nothing while not connected. */
+    fun launch(link: String) {
+        session?.launchLink(link)
+    }
+
     // ---- helpers ----
 
     private fun setConnection(c: Connection) = _state.update { it.copy(connection = c) }
@@ -292,7 +297,7 @@ class TvController(
     private fun failure(e: Throwable, tv: Tv, pairingStep: String = ""): Connection.Failed = when {
         e is TransportException && e.kind == TransportException.Kind.LocalNetworkDenied ->
             Connection.Failed("Local Network access is off for this app.", localNetworkDenied = true)
-        e is TransportException && e.kind == TransportException.Kind.Unreachable ->
+        e is TransportException && (e.kind == TransportException.Kind.Unreachable || e.kind == TransportException.Kind.Refused) ->
             Connection.Failed("${pairingStep}Nothing answered at ${tv.host}. Is the TV on, and on the same Wi-Fi as this phone?")
         e is RemoteException.Timeout -> Connection.Failed("${pairingStep}The TV stopped responding.")
         e is PairingException.Interrupted -> Connection.Failed(e.message!!)

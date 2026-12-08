@@ -70,6 +70,7 @@ private fun kindOf(close: Int): Kind? = when (close) {
     TlsClose.UNREACHABLE -> Kind.Unreachable
     TlsClose.TLS -> Kind.Tls
     TlsClose.LOCAL_NETWORK_DENIED -> Kind.LocalNetworkDenied
+    TlsClose.REFUSED -> Kind.Refused
     else -> Kind.Failed
 }
 

@@ -45,7 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.tvremote.phone.R
-import app.tvremote.phone.data.formatClock
+import app.tvremote.protocol.formatClock
 import app.tvremote.protocol.BrowserState
 import app.tvremote.protocol.Command
 import app.tvremote.protocol.MAX_EPISODE

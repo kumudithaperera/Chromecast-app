@@ -1,4 +1,4 @@
-package app.tvremote.phone.data
+package app.tvremote.protocol
 
 import kotlin.math.hypot
 import kotlin.math.min

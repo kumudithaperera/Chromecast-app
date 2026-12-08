@@ -1,4 +1,4 @@
-package app.tvremote.phone.data
+package app.tvremote.protocol
 
 /** How far the page moves per dp of finger travel along the scroll strip. */
 const val STRIP_GAIN = 3f

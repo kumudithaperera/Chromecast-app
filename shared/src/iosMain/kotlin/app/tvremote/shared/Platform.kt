@@ -4,7 +4,7 @@ import platform.Foundation.NSData
 
 // Implemented in Swift (iosApp/Sources). Plain callbacks and NSData only: no suspend functions cross over.
 
-/** Opens TLS connections to the TV with this phone's client certificate. */
+/** Opens TLS connections to the TV: with this phone's client certificate for the remote, without one for the browser. */
 interface IosTls {
     fun connect(host: String, port: Int, listener: IosTlsListener): IosTlsConnection
 }
@@ -33,6 +33,19 @@ object TlsClose {
     const val TLS = 2
     const val LOCAL_NETWORK_DENIED = 3
     const val FAILED = 4
+
+    /** Nothing listens on that port: for the browser, the app isn't running on the TV. */
+    const val REFUSED = 5
+}
+
+/**
+ * Small secrets in the Keychain (generic password, this device only), one per key.
+ * Holds the TV browser pairing credential; never in UserDefaults.
+ */
+interface IosSecrets {
+    fun get(key: String): String?
+    fun set(key: String, value: String): Boolean
+    fun delete(key: String)
 }
 
 /** The RSA key and certificate in the iOS Keychain. The private key never crosses into Kotlin. */
