@@ -6,7 +6,13 @@ struct TvRemoteApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let remote: RemoteApp = {
         let keychain = Keychain()
-        return RemoteApp(tls: TlsConnector(keychain: keychain), keychain: keychain, bonjour: Bonjour())
+        return RemoteApp(
+            tls: TlsConnector(keychain: keychain),
+            browserTls: TlsConnector(keychain: nil),
+            keychain: keychain,
+            secrets: Secrets(),
+            bonjour: Bonjour()
+        )
     }()
 
     var body: some Scene {
@@ -15,7 +21,7 @@ struct TvRemoteApp: App {
             ComposeScreen(remote: remote).ignoresSafeArea()
         }
         .onChange(of: scenePhase) { phase in
-            // No network while in the background: the link closes at once and reopens on return.
+            // No network while in the background: the links close at once and reopen on return.
             switch phase {
             case .active: remote.onForeground()
             case .background: remote.onBackground()

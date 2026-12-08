@@ -18,6 +18,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            // The TV browser's wire format and auth, shared with the Android apps.
+            api(project(":protocol"))
             // The version Compose Multiplatform 1.13.0 already brings into the iOS app.
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
         }
@@ -30,9 +32,9 @@ kotlin {
     }
 }
 
-// LiveTvCheck reads its settings from the environment; Gradle must not cache a run that skipped it.
+// LiveTvCheck and BrowserLiveCheck read their settings from the environment; Gradle must not cache a run that skipped them.
 tasks.named<Test>("jvmTest") {
-    listOf("ATV_HOST", "ATV_CODE_FILE", "ATV_STATE_DIR").forEach { name ->
+    listOf("ATV_HOST", "ATV_CODE_FILE", "ATV_STATE_DIR", "BROWSER_HOST", "BROWSER_CODE_FILE", "BROWSER_STATE_DIR").forEach { name ->
         System.getenv(name)?.let { inputs.property(name, it) }
     }
 }

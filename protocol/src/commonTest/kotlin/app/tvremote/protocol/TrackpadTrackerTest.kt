@@ -1,8 +1,8 @@
-package app.tvremote.phone.data
+package app.tvremote.protocol
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class TrackpadTrackerTest {
     private val actions = mutableListOf<PadAction>()
@@ -57,7 +57,7 @@ class TrackpadTrackerTest {
         TrackpadTracker(2f, { 1f }) { slow += it }.drag(400f, 0f, steps = 40, frameMs = 32)
         TrackpadTracker(2f, { 1f }) { fast += it }.drag(400f, 0f, steps = 40, frameMs = 4)
         fun total(l: List<PadAction>) = l.filterIsInstance<PadAction.Move>().sumOf { it.dx.toDouble() }
-        assertTrue("fast ${total(fast)} should beat slow ${total(slow)}", total(fast) > total(slow) * 1.3)
+        assertTrue(total(fast) > total(slow) * 1.3, "fast ${total(fast)} should beat slow ${total(slow)}")
     }
 
     @Test fun densityDoesNotChangeTheFeel() {

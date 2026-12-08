@@ -107,3 +107,38 @@ final class Keychain: IosKeychain {
         }
     }
 }
+
+/// Small secrets as generic passwords, kept on this device only (not in backups or other devices).
+/// Holds the TV browser pairing credential, one item per key.
+final class Secrets: IosSecrets {
+    private static let service = "app.tvremote.browser"
+
+    private func query(_ key: String) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: Self.service,
+            kSecAttrAccount as String: key,
+        ]
+    }
+
+    func get(key: String) -> String? {
+        var q = query(key)
+        q[kSecReturnData as String] = true
+        q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    func set(key: String, value: String) -> Bool {
+        SecItemDelete(query(key) as CFDictionary)
+        var add = query(key)
+        add[kSecValueData as String] = Data(value.utf8)
+        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+    }
+
+    func delete(key: String) {
+        SecItemDelete(query(key) as CFDictionary)
+    }
+}

@@ -1,6 +1,23 @@
 package app.tvremote.shared
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.tvremote.atv.KeyValueStore
+import app.tvremote.atv.browser.BrowserLink
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,14 +46,28 @@ internal interface Discovery {
     fun stop()
 }
 
-/** Choose a TV, pair with it, then the remote. */
+/** Choose a TV, pair with it, then the Remote and Browser tabs. */
 @Composable
-internal fun App(controller: TvController, discovery: Discovery, openSettings: () -> Unit) {
+internal fun App(
+    controller: TvController,
+    discovery: Discovery,
+    browser: BrowserLink,
+    prefs: KeyValueStore,
+    openSettings: () -> Unit,
+) {
     val ui by controller.state.collectAsState()
     var picking by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(Tab.Remote) }
     val pairing = ui.connection as? Connection.Pairing
+    // The tab bar steps aside while the keyboard is up, so the field and the pad keep their room.
+    // derivedStateOf: recompose when the keyboard opens or closes, not on every frame of its animation.
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
 
-    Box(Modifier.fillMaxSize().background(Tok.Ground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+    Column(Modifier.fillMaxSize().background(Tok.Ground).windowInsetsPadding(WindowInsets.safeDrawing)) {
+      Box(Modifier.weight(1f).fillMaxWidth()) {
+        val tv = ui.tv
         when {
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
@@ -54,7 +86,54 @@ internal fun App(controller: TvController, discovery: Discovery, openSettings: (
                 onSubmit = controller::submitCode,
                 onCancel = controller::cancelPairing,
             )
-            else -> RemoteScreen(ui, controller, onSwitchTv = { picking = true }, openSettings = openSettings)
+            tab == Tab.Browser && tv != null -> BrowserScreen(
+                tvName = tv.name,
+                host = tv.host,
+                link = browser,
+                prefs = prefs,
+                remoteConnected = ui.connection is Connection.Connected,
+                onOpenOnTv = {
+                    controller.launch(BROWSER_APP_LINK)
+                    browser.openedOnTv()
+                },
+                onBack = { tab = Tab.Remote },
+            )
+            else -> RemoteScreen(
+                ui, controller,
+                onSwitchTv = { picking = true },
+                onForget = {
+                    tv?.let { browser.forget(it.host) }
+                    controller.forgetTv()
+                },
+                openSettings = openSettings,
+            )
+        }
+      }
+        if (ui.tv != null && !picking && pairing == null && !keyboardOpen) TabBar(tab) { tab = it }
+    }
+}
+
+internal enum class Tab(val label: String, val icon: Icon) { Remote("Remote", Icon.Tv), Browser("Browser", Icon.MousePointer) }
+
+/** Remote | Browser, in the Android app's order and look. */
+@Composable
+private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Tok.Ground)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Tok.Seam))
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(top = 8.dp)) {
+            Tab.entries.forEach { t ->
+                val color = if (t == selected) Tok.Signal else Tok.Dim
+                Column(
+                    Modifier.weight(1f).fillMaxSize()
+                        .semantics { this.selected = t == selected }
+                        .clickable(role = Role.Tab, onClick = { onSelect(t) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Ico(t.icon, tint = color, size = 24.dp)
+                    Txt(t.label, Type.Small.copy(color = color, fontWeight = FontWeight.SemiBold))
+                }
+            }
         }
     }
 }

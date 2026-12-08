@@ -4,18 +4,19 @@ import os
 import Security
 import Shared
 
-/// TLS to the TV with this phone's client certificate. The TV's certificate is self-signed, so the
-/// handshake accepts it and hands its bytes to the shared Kotlin code, which checks the saved pin
-/// before anything is sent. This verify block is the only place the app relaxes certificate checks.
+/// TLS to the TV: with this phone's client certificate for the remote, or none (`keychain` nil) for the
+/// TV browser, which doesn't ask for one. The TV's certificate is self-signed, so the handshake accepts
+/// it and hands its bytes to the shared Kotlin code, which checks the saved pin before anything is sent.
+/// This verify block is the only place the app relaxes certificate checks.
 final class TlsConnector: IosTls {
-    private let keychain: Keychain
+    private let keychain: Keychain?
 
-    init(keychain: Keychain) {
+    init(keychain: Keychain?) {
         self.keychain = keychain
     }
 
     func connect(host: String, port: Int32, listener: IosTlsListener) -> IosTlsConnection {
-        let connection = TlsConnection(host: host, port: port, identity: keychain.identity(), listener: listener)
+        let connection = TlsConnection(host: host, port: port, identity: keychain?.identity(), listener: listener)
         connection.start()
         return connection
     }
@@ -105,6 +106,7 @@ private final class TlsConnection: IosTlsConnection {
         log.error("TV connection ended: \(error.debugDescription, privacy: .public)")
         if ready { return TlsClose.shared.FAILED }
         if case .tls = error { return TlsClose.shared.TLS }
+        if case .posix(let code) = error, code == .ECONNREFUSED { return TlsClose.shared.REFUSED }
         return TlsClose.shared.UNREACHABLE
     }
 

@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.tvremote.phone.data.formatAgo
+import app.tvremote.protocol.formatAgo
 import app.tvremote.protocol.AdBlockState
 import app.tvremote.protocol.AdLevel
 import app.tvremote.protocol.AdOption

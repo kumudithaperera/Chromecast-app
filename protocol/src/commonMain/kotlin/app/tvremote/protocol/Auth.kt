@@ -1,10 +1,5 @@
 package app.tvremote.protocol
 
-import java.security.MessageDigest
-import java.security.SecureRandom
-import javax.crypto.Mac
-import javax.crypto.spec.SecretKeySpec
-
 /**
  * What a phone keeps after pairing: an id the TV looks the key up by, a
  * random 256-bit key, and the TV certificate it paired with.
@@ -38,35 +33,43 @@ object Auth {
     const val CLIENT = "client"
     const val SERVER = "server"
 
-    private val random = SecureRandom()
-
     fun newNonce(): String = hex(randomBytes(16))
 
     /** Six decimal digits, shown on the TV for one pairing attempt. */
-    fun newCode(): String = String.format("%06d", random.nextInt(1_000_000))
+    fun newCode(): String = secureRandomInt(1_000_000).toString().padStart(6, '0')
 
     fun newId(): String = hex(randomBytes(8))
 
     fun newSecret(): String = hex(randomBytes(32))
 
     fun proof(secret: String, nonce: String, fingerprint: String, role: String): String =
-        hex(hmac(secret.toByteArray(Charsets.UTF_8), "$role|$nonce|$fingerprint"))
+        hex(hmac(secret.encodeToByteArray(), "$role|$nonce|$fingerprint"))
 
     fun verify(secret: String, nonce: String, fingerprint: String, role: String, proof: String): Boolean =
-        MessageDigest.isEqual(
-            proof(secret, nonce, fingerprint, role).toByteArray(Charsets.UTF_8),
-            proof.toByteArray(Charsets.UTF_8),
-        )
+        constantTimeEquals(proof(secret, nonce, fingerprint, role).encodeToByteArray(), proof.encodeToByteArray())
 
-    internal fun randomBytes(n: Int) = ByteArray(n).also(random::nextBytes)
+    internal fun randomBytes(n: Int) = secureRandomBytes(n)
 
-    internal fun hmac(key: ByteArray, message: String): ByteArray {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(key, "HmacSHA256"))
-        return mac.doFinal(message.toByteArray(Charsets.UTF_8))
+    internal fun hmac(key: ByteArray, message: String): ByteArray = hmacSha256(key, message.encodeToByteArray())
+
+    internal fun hex(b: ByteArray): String {
+        val out = StringBuilder(b.size * 2)
+        for (x in b) {
+            val v = x.toInt() and 0xFF
+            out.append(HEX_DIGITS[v shr 4]).append(HEX_DIGITS[v and 0xF])
+        }
+        return out.toString()
     }
 
-    internal fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    private const val HEX_DIGITS = "0123456789abcdef"
+
+    /** Like MessageDigest.isEqual: false on a length mismatch, otherwise no early exit. */
+    internal fun constantTimeEquals(a: ByteArray, b: ByteArray): Boolean {
+        if (a.size != b.size) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].toInt() xor b[i].toInt())
+        return diff == 0
+    }
 }
 
 /**
@@ -103,10 +106,7 @@ object Passkey {
     fun opens(commitment: String, role: String, i: Int, nonceHex: String, fingerprint: String, bit: Int): Boolean {
         val nonce = unhex(nonceHex) ?: return false
         if (nonce.size != 16) return false
-        return MessageDigest.isEqual(
-            commit(role, i, nonce, fingerprint, bit).toByteArray(Charsets.UTF_8),
-            commitment.toByteArray(Charsets.UTF_8),
-        )
+        return Auth.constantTimeEquals(commit(role, i, nonce, fingerprint, bit).encodeToByteArray(), commitment.encodeToByteArray())
     }
 
     fun hex(b: ByteArray) = Auth.hex(b)

@@ -44,7 +44,7 @@ private val PAD_GAP = 12.dp
 
 /** The Remote tab of the Android app's revamp, with the keys this iPhone version supports. */
 @Composable
-internal fun RemoteScreen(ui: UiState, controller: TvController, onSwitchTv: () -> Unit, openSettings: () -> Unit) {
+internal fun RemoteScreen(ui: UiState, controller: TvController, onSwitchTv: () -> Unit, onForget: () -> Unit, openSettings: () -> Unit) {
     val connected = ui.connection is Connection.Connected
     val tvName = ui.tv?.name ?: "TV"
     var menuOpen by remember { mutableStateOf(false) }
@@ -99,7 +99,7 @@ internal fun RemoteScreen(ui: UiState, controller: TvController, onSwitchTv: () 
                 action = "Forget",
                 onConfirm = {
                     forgetting = false
-                    controller.forgetTv()
+                    onForget()
                 },
                 onDismiss = { forgetting = false },
             )
@@ -205,7 +205,7 @@ private fun VolumeNote() {
 
 /** A scrim that closes on tap, with [content] on top. */
 @Composable
-private fun Overlay(onDismiss: () -> Unit, alignment: Alignment, content: @Composable () -> Unit) {
+internal fun Overlay(onDismiss: () -> Unit, alignment: Alignment, content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f))
             .clickable(onClickLabel = "Close", onClick = onDismiss)
@@ -217,13 +217,13 @@ private fun Overlay(onDismiss: () -> Unit, alignment: Alignment, content: @Compo
     }
 }
 
-/** The "Remote menu": a panel with plain rows; the destructive row in the fault colour. */
+/** The "Remote menu": a panel with plain rows; with [dangerLast], the last row is destructive, in the fault colour. */
 @Composable
-private fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>) {
+internal fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>, dangerLast: Boolean = true) {
     Overlay(onDismiss, Alignment.TopEnd) {
         Column(Modifier.width(240.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel).border(1.dp, Tok.Seam, RoundedCornerShape(16.dp))) {
             items.forEachIndexed { i, (label, action) ->
-                val danger = i == items.lastIndex
+                val danger = dangerLast && i == items.lastIndex
                 if (danger) Box(Modifier.fillMaxWidth().height(1.dp).background(Tok.Seam))
                 Txt(
                     label,
@@ -239,7 +239,7 @@ private fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>) {
 }
 
 @Composable
-private fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     Overlay(onDismiss, Alignment.Center) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tok.Panel).padding(20.dp)) {
             Txt(title, Type.Title)
