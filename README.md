@@ -28,7 +28,11 @@ trackpad.
 
 **Shared module (`protocol/`)**
 - The wire format, authentication, client and server used between the phone
-  and the TV browser.
+  and the TV browser. The wire format and watch notes also build for iOS.
+
+**iOS app (`iosApp/`, `shared/`)**
+- One screen with the remote's D-pad, drawn with Compose Multiplatform. The
+  keys react to touch but don't control anything yet.
 
 ## Build
 
@@ -36,11 +40,41 @@ Requires JDK 17 and the Android SDK (set `sdk.dir` in `local.properties`).
 
 ```sh
 ./gradlew :phone:assembleDebug :tv:assembleDebug
-./gradlew :protocol:test :phone:testDebugUnitTest
+./gradlew :protocol:jvmTest :phone:testDebugUnitTest
 ```
 
 APKs are written to `phone/build/outputs/apk/debug/` and
 `tv/build/outputs/apk/debug/`. Install with `adb install -r <apk>`.
+
+### iOS
+
+Requires a Mac with Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(`brew install xcodegen`), the Android build requirements above, and an Apple
+developer team. The app runs on iPhone with iOS 16 or later; turn on Developer
+Mode on the phone.
+
+Set up signing once. `Local.xcconfig` is git-ignored; put your team ID in it,
+and your JDK path if it isn't Homebrew's `openjdk@17`:
+
+```sh
+cp iosApp/Config/Local.xcconfig.example iosApp/Config/Local.xcconfig
+```
+
+Then generate the Xcode project, build, and install on a connected iPhone.
+`xcrun xctrace list devices` shows the phone's ID.
+
+```sh
+cd iosApp
+xcodegen generate
+xcodebuild -project TvRemote.xcodeproj -scheme TvRemote -destination 'platform=iOS,id=<device-id>' \
+  -derivedDataPath build/dd -allowProvisioningUpdates build
+xcrun devicectl device install app --device <device-id> build/dd/Build/Products/Debug-iphoneos/TvRemote.app
+xcrun devicectl device process launch --device <device-id> app.tvremote.phone
+```
+
+You can also open `TvRemote.xcodeproj` in Xcode and run it from there. Xcode
+builds the Kotlin code itself. The shared tests run on an iOS simulator with
+`./gradlew :protocol:iosSimulatorArm64Test`.
 
 ## Security
 

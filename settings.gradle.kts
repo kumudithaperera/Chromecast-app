@@ -18,3 +18,4 @@ rootProject.name = "ChromecastApp"
 include(":protocol")
 include(":tv")
 include(":phone")
+include(":shared")

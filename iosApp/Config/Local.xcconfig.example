@@ -1,0 +1,8 @@
+// Copy to Local.xcconfig (git-ignored) and fill in.
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+
+// Only needed when JDK 17 is not at the Homebrew path.
+// JAVA_HOME = /path/to/jdk17/Contents/Home
+
+// Only needed when app.tvremote.phone is not available to your team.
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.tvremote

@@ -1,9 +1,5 @@
 package app.tvremote.protocol
 
-import java.net.URLDecoder
-import java.net.URLEncoder
-import java.util.Locale
-
 /** TCP port the TV browser listens on. */
 const val PORT = 8765
 
@@ -173,17 +169,21 @@ private const val MAX_TEXT = 1000
 private const val MAX_URL_FIELD = 1500
 private const val MAX_TITLE_FIELD = 200
 
-private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
-private fun dec(s: String): String? = try {
-    URLDecoder.decode(s, "UTF-8")
-} catch (_: IllegalArgumentException) {
-    null
-}
+// Platform helpers. The phone and the TV must agree on them byte for byte.
 
-private fun fmt(f: Float): String = String.format(Locale.ROOT, "%.1f", f)
+/** Form encoding of the UTF-8 bytes: a space is "+" and "~" is "%7E". */
+internal expect fun enc(s: String): String
+
+/** Null for a malformed escape. */
+internal expect fun dec(s: String): String?
+
+/** [value] with [places] decimals after a dot, whatever the device's language, rounded half up. */
+internal expect fun fixedDecimals(value: Float, places: Int): String
+
+private fun fmt(f: Float): String = fixedDecimals(f, 1)
 
 /** Two decimals, for playback speed: one decimal turned 0.75 into 0.8 and 1.25 into 1.3. */
-private fun fmt2(f: Float): String = String.format(Locale.ROOT, "%.2f", f)
+private fun fmt2(f: Float): String = fixedDecimals(f, 2)
 
 private const val MAX_SECONDS = 1_000_000f
 
@@ -289,7 +289,7 @@ private inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? =
     enumValues<E>().firstOrNull { it.name == name }
 
 // An empty field would vanish when the line is split, so it travels as "~".
-// URLEncoder turns a real "~" into %7E, so the two can't be confused.
+// enc turns a real "~" into %7E, so the two can't be confused.
 private fun field(s: String): String = if (s.isEmpty()) "~" else enc(s)
 private fun unfield(s: String): String? = if (s == "~") "" else dec(s)
 

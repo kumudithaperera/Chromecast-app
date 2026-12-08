@@ -1,7 +1,5 @@
 package app.tvremote.protocol
 
-import java.time.Duration
-
 /** Longest show name, episode label and note text the watch notes accept. */
 const val MAX_SHOW = 60
 const val MAX_EPISODE = 12
@@ -96,19 +94,22 @@ fun clockText(totalSeconds: Int): String {
     val h = s / 3600
     val m = (s % 3600) / 60
     val sec = s % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+    fun two(n: Int) = n.toString().padStart(2, '0')
+    return if (h > 0) "$h:${two(m)}:${two(sec)}" else "$m:${two(sec)}"
 }
 
 /** A short "how long ago" for the start page: "just now", "5 min ago", "3 h ago", "yesterday", "2 weeks ago". */
 fun timeAgo(nowMs: Long, thenMs: Long): String {
-    val d = Duration.ofMillis((nowMs - thenMs).coerceAtLeast(0))
+    val minutes = (nowMs - thenMs).coerceAtLeast(0) / 60_000
+    val hours = minutes / 60
+    val days = hours / 24
     return when {
-        d.toMinutes() < 1 -> "just now"
-        d.toMinutes() < 60 -> "${d.toMinutes()} min ago"
-        d.toHours() < 24 -> "${d.toHours()} h ago"
-        d.toHours() < 48 -> "yesterday"
-        d.toDays() < 14 -> "${d.toDays()} days ago"
-        d.toDays() < 60 -> "${d.toDays() / 7} weeks ago"
-        else -> "${d.toDays() / 30} months ago"
+        minutes < 1 -> "just now"
+        minutes < 60 -> "$minutes min ago"
+        hours < 24 -> "$hours h ago"
+        hours < 48 -> "yesterday"
+        days < 14 -> "$days days ago"
+        days < 60 -> "${days / 7} weeks ago"
+        else -> "${days / 30} months ago"
     }
 }
