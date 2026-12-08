@@ -10,7 +10,7 @@ Last checked against the build files on 2026-12-08. If a dependency in a
 ## 1. Libraries linked into the apps
 
 Versions are taken from `phone/build.gradle.kts`, `tv/build.gradle.kts`,
-`protocol/build.gradle.kts` and `shared/build.gradle.kts`.
+`protocol/build.gradle.kts`, `atv/build.gradle.kts` and `shared/build.gradle.kts`.
 
 | Library | Version | License | Used by | Why |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Versions are taken from `phone/build.gradle.kts`, `tv/build.gradle.kts`,
 | AndroidX Activity Compose | 1.9.3 | Apache-2.0 | phone | Compose host activity |
 | AndroidX Core KTX | 1.15.0 | Apache-2.0 | phone | Android helpers |
 | AndroidX WebKit | 1.12.1 | Apache-2.0 | tv | Reaches video players inside cross-origin iframes, which plain `evaluateJavascript` cannot |
-| kotlinx.coroutines (Android) | 1.9.0 | Apache-2.0 | phone | Async work |
+| kotlinx.coroutines (Android on phone, core on iOS) | 1.9.0 | Apache-2.0 | phone, iOS | Async work |
 | Bouncy Castle `bcpkix-jdk18on` (with `bcprov` and `bcutil`) | 1.79 | Bouncy Castle License (MIT-style) | phone | Builds the self-signed client certificate the TV pairs with |
 | Compose Multiplatform (`runtime`, `foundation`, `ui`) | 1.13.0 | Apache-2.0 | iOS | iOS UI |
 | Skiko, with the Skia graphics library inside it | 0.156.1 | Apache-2.0 (Skiko), BSD-3-Clause (Skia) | iOS | Draws Compose on iOS; comes with Compose |
@@ -58,7 +58,7 @@ Full license texts are in `phone/src/main/assets/licenses/` and
 |---|---|---|
 | Schibsted Grotesk (font) | SIL OFL 1.1 | The Schibsted-Grotesk Project Authors |
 | DM Mono (font) | SIL OFL 1.1 | The DM Mono Project Authors |
-| Lucide icons (converted to Android vector drawables, `ic_*.xml`; the four chevrons also drawn in code in `shared/.../DPad.kt`) | ISC | Lucide Contributors; portions Cole Bemis (Feather, MIT) |
+| Lucide icons (converted to Android vector drawables, `ic_*.xml`; the four chevrons and the iOS app's other icons also drawn in code in `shared/.../DPad.kt` and `Icons.kt`) | ISC | Lucide Contributors; portions Cole Bemis (Feather, MIT) |
 
 ## 3. Data fetched at runtime, not shipped
 
@@ -80,7 +80,7 @@ download succeeds.
 
 | Source | License | Relationship |
 |---|---|---|
-| Android TV Remote v2 protocol, including the pairing ("polo") messages from AOSP's google-tv-pairing-protocol | Apache-2.0 (AOSP) | The message layout is implemented from the specification, in `phone/.../atv/Pairing.kt` and `Remote.kt`. The protobuf encoder in `phone/.../proto/Proto.kt` is hand-written. |
+| Android TV Remote v2 protocol, including the pairing ("polo") messages from AOSP's google-tv-pairing-protocol | Apache-2.0 (AOSP) | The message layout is implemented from the specification, in `phone/.../atv/Pairing.kt` and `Remote.kt`, and again in common Kotlin in `atv/.../Pairing.kt` and `Remote.kt` for iOS. The protobuf encoders in `phone/.../proto/Proto.kt` and `atv/.../Proto.kt` are hand-written. |
 | [androidtvremote2](https://github.com/tronikos/androidtvremote2) (Python, by tronikos) | Apache-2.0 | Used as a behavioral reference: the shape of the client certificate and the pairing-secret formula. The unit tests check the pairing hash against its formula. The code is a Kotlin reimplementation, not a line-by-line port. |
 
 | Adblock Plus and uBlock Origin filter syntax, and uBlock Origin's scriptlet documentation | (documentation) | The filter engine (`protocol/.../AdFilter.kt`) reads the syntax as documented. The scriptlets in `tv/src/main/assets/adblock/scriptlets.js` are this project's own code, written from the documented behavior; no uBlock Origin or AdGuard scriptlet code is copied (theirs is GPL-3.0). |

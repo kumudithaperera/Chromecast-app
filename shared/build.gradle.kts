@@ -18,6 +18,9 @@ kotlin {
             implementation("org.jetbrains.compose.runtime:runtime:1.13.0")
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.ui:ui:1.13.0")
+            implementation(project(":atv"))
+            // The version Compose 1.13.0 already resolves; pinned so it can't drift.
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
         }
     }
 }
