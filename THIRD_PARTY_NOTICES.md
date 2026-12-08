@@ -4,13 +4,13 @@ This project uses the open-source software, fonts and icons listed below.
 It also records what it only studied or followed as a specification, so the
 line between "used" and "learned from" is clear.
 
-Last checked against the build files on 2026-11-15. If a dependency in a
+Last checked against the build files on 2026-12-08. If a dependency in a
 `build.gradle.kts` changes, update this file.
 
 ## 1. Libraries linked into the apps
 
-Versions are taken from `phone/build.gradle.kts`, `tv/build.gradle.kts` and
-`protocol/build.gradle.kts`.
+Versions are taken from `phone/build.gradle.kts`, `tv/build.gradle.kts`,
+`protocol/build.gradle.kts` and `shared/build.gradle.kts`.
 
 | Library | Version | License | Used by | Why |
 |---|---|---|---|---|
@@ -20,10 +20,23 @@ Versions are taken from `phone/build.gradle.kts`, `tv/build.gradle.kts` and
 | AndroidX WebKit | 1.12.1 | Apache-2.0 | tv | Reaches video players inside cross-origin iframes, which plain `evaluateJavascript` cannot |
 | kotlinx.coroutines (Android) | 1.9.0 | Apache-2.0 | phone | Async work |
 | Bouncy Castle `bcpkix-jdk18on` (with `bcprov` and `bcutil`) | 1.79 | Bouncy Castle License (MIT-style) | phone | Builds the self-signed client certificate the TV pairs with |
-| Kotlin standard library | 2.1.20 (compiler) | Apache-2.0 | all | Language runtime |
+| Compose Multiplatform (`runtime`, `foundation`, `ui`) | 1.13.0 | Apache-2.0 | iOS | iOS UI |
+| Skiko, with the Skia graphics library inside it | 0.156.1 | Apache-2.0 (Skiko), BSD-3-Clause (Skia) | iOS | Draws Compose on iOS; comes with Compose |
+| Kotlin standard library and Kotlin/Native runtime | 2.5.0 (compiler) | Apache-2.0 | all | Language runtime |
+| libpng | as bundled in Skia | libpng license | iOS | Comes inside Skia |
+| libjpeg-turbo | as bundled in Skia | IJG and BSD-3-Clause | iOS | Comes inside Skia |
+| libwebp | as bundled in Skia | BSD-3-Clause | iOS | Comes inside Skia |
+| HarfBuzz | as bundled in Skia | MIT ("Old MIT") | iOS | Comes inside Skia |
+| ICU | as bundled in Skia | Unicode License | iOS | Comes inside Skia |
+| Expat | as bundled in Skia | MIT | iOS | Comes inside Skia |
+| Wuffs | as bundled in Skia | Apache-2.0 or MIT | iOS | Comes inside Skia |
+
+The iOS app does not yet bundle any license texts. Add them (including the
+Skia and Lucide notices) before giving the app to anyone else.
 
 The linked libraries also pull in their own transitive dependencies (AndroidX
-and Compose runtime artifacts, Kotlin libraries). These are Apache-2.0.
+and Compose runtime artifacts, Kotlin and kotlinx libraries). These are
+Apache-2.0.
 
 ### Test and build tooling (not shipped in the apps)
 
@@ -32,7 +45,9 @@ and Compose runtime artifacts, Kotlin libraries). These are Apache-2.0.
 | JUnit 4 | 4.13.2 | EPL-1.0 |
 | Gradle wrapper | 8.14.3 | Apache-2.0 |
 | Android Gradle Plugin | 8.13.2 | Apache-2.0 |
-| Kotlin Gradle plugins | 2.1.20 | Apache-2.0 |
+| Kotlin Gradle plugins and `kotlin-test` | 2.5.0 | Apache-2.0 |
+| Compose Multiplatform Gradle plugin | 1.13.0 | Apache-2.0 |
+| XcodeGen | not pinned | MIT |
 
 ## 2. Fonts and icons bundled in the repo
 
@@ -43,7 +58,7 @@ Full license texts are in `phone/src/main/assets/licenses/` and
 |---|---|---|
 | Schibsted Grotesk (font) | SIL OFL 1.1 | The Schibsted-Grotesk Project Authors |
 | DM Mono (font) | SIL OFL 1.1 | The DM Mono Project Authors |
-| Lucide icons (converted to Android vector drawables, `ic_*.xml`) | ISC | Lucide Contributors; portions Cole Bemis (Feather, MIT) |
+| Lucide icons (converted to Android vector drawables, `ic_*.xml`; the four chevrons also drawn in code in `shared/.../DPad.kt`) | ISC | Lucide Contributors; portions Cole Bemis (Feather, MIT) |
 
 ## 3. Data fetched at runtime, not shipped
 
