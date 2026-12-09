@@ -81,6 +81,17 @@ internal enum class Icon(vararg val paths: String) {
         "m 9 12 l 2 2 l 4 -4",
     ),
     CornerDownLeft("M 9 10 L 4 15 L 9 20", "M 20 4 v 7 a 4 4 0 0 1 -4 4 H 4"),
+    AirVent(
+        "M 6 12 H 4 a 2 2 0 0 1 -2 -2 V 5 a 2 2 0 0 1 2 -2 h 16 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -2",
+        "M 6 8 h 12",
+        "M 18.3 17.7 a 2.5 2.5 0 0 1 -3.16 3.83 a 2.53 2.53 0 0 1 -1.14 -2 V 12",
+        "M 6.6 15.6 A 2 2 0 1 0 10 17 v -5",
+    ),
+    Printer(
+        "M 6 18 H 4 a 2 2 0 0 1 -2 -2 v -5 a 2 2 0 0 1 2 -2 h 16 a 2 2 0 0 1 2 2 v 5 a 2 2 0 0 1 -2 2 h -2",
+        "M 6 9 V 3 a 1 1 0 0 1 1 -1 h 10 a 1 1 0 0 1 1 1 v 6",
+        "M 7 14 H 17 A 1 1 0 0 1 18 15 V 21 A 1 1 0 0 1 17 22 H 7 A 1 1 0 0 1 6 21 V 15 A 1 1 0 0 1 7 14 Z",
+    ),
 }
 
 private const val SPEAKER =

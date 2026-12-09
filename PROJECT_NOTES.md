@@ -276,6 +276,16 @@ Implements the "(revamp)" frames on the Doop canvas (placed above each original)
 - Checked by hand on the iPhone 16 against the Bedroom TV: first pairing and a wrong code, relaunch without a code, trackpad, strip, address bar URL and search, live typing with backspace and Enter, the menu, pointer speed kept after relaunch, the blocked notice, closing the TV browser and "Open the browser on the TV", background for over a minute, Wi-Fi off and on with Try again, keyboard dismiss, the Video page with a full-screen video, and the Android phone's Browser tab afterwards.
 - Not checked: the "TV identity changed" warning by hand (it needs the TV browser's data cleared; covered by tests). Not built (next stage): ad-blocking sheet, quick note and Notes tab, the phone's hardware volume buttons on the Video page.
 
+## All devices home (Phase 1 of the universal remote, 12/9)
+
+- **Goal.** The app becomes a universal remote for the TV, the Midea AC (NetHome Plus) and the HP Ink Tank Wireless 410 printer. It opens on "All devices"; the existing TV flow (picker, pair, Remote | Browser) sits under the TV row. Shared screens for iPhone and Android are on the Doop canvas page "All devices (shared iPhone + Android)", screens 1 to 13.
+- **Phase 1 (this change).** Both apps open on All devices. The TV row shows the paired TV with its live status, or a dashed "set up" row. The remote header has a back arrow to All devices; on Android, Back on the Remote tab does the same. The TV picker's Back goes to All devices when no TV is chosen yet. The AC and printer rows say "Coming soon" and do nothing. The TV link stays connected while All devices is showing.
+- **Code.** iOS: `shared/.../DeviceHome.kt`, `App.kt` (`Device`, `toDevices`), `RemoteScreen.kt` (`onDevices`), `Icons.kt` (`AirVent`, `Printer`). Android: `phone/.../ui/DeviceHome.kt`, `AppRoot.kt`, `RemoteScreen.kt`, `res/drawable/ic_air_vent.xml`, `ic_printer.xml`.
+- **Not yet.** Listing the last-used device first waits until a second device works. The plan's next phases: Midea LAN core in a new `lan/` module, AC screens (key pasted from msmart-ng), printer status and queue, then share-to-print with preview and options.
+- **Printer facts (12/9).** Accepts JPEG, PWG raster, URF, PCLm and HP PCL, not PDF, so PDFs are turned into page images. One-sided only. Colour modes: color, monochrome, process-monochrome. Quality: draft, normal, high. Ink levels come back as -2 (unknown): ink-tank printers don't measure ink.
+- **AC.** Midea, hardware address 70:86:CE:BA:A3:CA, named "Master Bedroom" on the NetHome Plus account. Answers msmart-ng discovery as V3 (type 0xAC, port 6444), so it needs a token and key. On 12/9 the NetHome Plus cloud returned 9999 "system error" for the key with a valid login that owns this AC; the MSmartHome cloud refused the login. Phase 2 is built and tested against a pretend AC until a key is available.
+- **Checked (12/9).** Android on the Samsung SCG22: All devices, open the TV, back by the header arrow and by the system Back gesture; each device row reads once to the screen reader. iPhone 16: installed and launched (the later one-label fix is not yet installed there).
+
 ## Next steps
 
 - [x] Confirm phone platform (Android or iPhone). Android.

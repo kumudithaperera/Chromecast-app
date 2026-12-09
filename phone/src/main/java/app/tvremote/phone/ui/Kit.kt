@@ -82,7 +82,7 @@ fun Ico(@DrawableRes res: Int, tint: Color = Tok.Bone, size: Dp = 22.dp, descrip
 }
 
 /** Draws a moulded key: a 2dp lip below and a 1dp highlight along the top edge. */
-private fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean, radius: Dp?): Modifier =
+internal fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean, radius: Dp?): Modifier =
     drawBehind {
         val r = CornerRadius(radius?.toPx() ?: (size.height / 2f))
         val lipH = 2.dp.toPx()

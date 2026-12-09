@@ -79,11 +79,18 @@ val HEX_KEYS = listOf(
 @Composable
 fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
     val ui by controller.state.collectAsState()
+    // The app always opens on All devices; null means that screen is showing.
+    var device by rememberSaveable { mutableStateOf<Device?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     val pairing = ui.connection as? Connection.Pairing
+    val toDevices = {
+        picking = false
+        device = null
+    }
 
     Box(Modifier.fillMaxSize().background(Tok.Ground)) {
         when {
+            device == null -> DeviceHome(ui, onOpenTv = { device = Device.TV })
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -92,7 +99,8 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
                     picking = false
                     controller.choose(it)
                 },
-                onBack = if (ui.tv != null) ({ picking = false }) else null,
+                // With no TV yet, Back leaves the TV for All devices.
+                onBack = if (ui.tv != null) ({ picking = false }) else toDevices,
             )
             pairing != null -> PairScreen(
                 state = pairing,
@@ -103,6 +111,7 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
             else -> RemoteScreen(
                 ui = ui,
                 controller = controller,
+                onDevices = toDevices,
                 onSwitchTv = { picking = true },
                 onVoice = onVoice,
                 browser = { onBack ->

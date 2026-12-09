@@ -46,7 +46,7 @@ internal interface Discovery {
     fun stop()
 }
 
-/** Choose a TV, pair with it, then the Remote and Browser tabs. */
+/** All devices first; the TV entry holds the TV flow: choose a TV, pair with it, then the Remote and Browser tabs. */
 @Composable
 internal fun App(
     controller: TvController,
@@ -56,6 +56,8 @@ internal fun App(
     openSettings: () -> Unit,
 ) {
     val ui by controller.state.collectAsState()
+    // The app always opens on All devices; null means that screen is showing.
+    var device by remember { mutableStateOf<Device?>(null) }
     var picking by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(Tab.Remote) }
     val pairing = ui.connection as? Connection.Pairing
@@ -64,11 +66,16 @@ internal fun App(
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     val keyboardOpen by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val toDevices = {
+        picking = false
+        device = null
+    }
 
     Column(Modifier.fillMaxSize().background(Tok.Ground).windowInsetsPadding(WindowInsets.safeDrawing)) {
       Box(Modifier.weight(1f).fillMaxWidth()) {
         val tv = ui.tv
         when {
+            device == null -> DeviceHome(ui, onOpenTv = { device = Device.Tv })
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -77,7 +84,8 @@ internal fun App(
                     picking = false
                     controller.choose(it)
                 },
-                onBack = if (ui.tv != null) ({ picking = false }) else null,
+                // With no TV yet, Back leaves the TV for All devices.
+                onBack = if (ui.tv != null) ({ picking = false }) else toDevices,
                 openSettings = openSettings,
             )
             pairing != null -> PairScreen(
@@ -100,6 +108,7 @@ internal fun App(
             )
             else -> RemoteScreen(
                 ui, controller,
+                onDevices = toDevices,
                 onSwitchTv = { picking = true },
                 onForget = {
                     tv?.let { browser.forget(it.host) }
@@ -109,9 +118,12 @@ internal fun App(
             )
         }
       }
-        if (ui.tv != null && !picking && pairing == null && !keyboardOpen) TabBar(tab) { tab = it }
+        if (device == Device.Tv && ui.tv != null && !picking && pairing == null && !keyboardOpen) TabBar(tab) { tab = it }
     }
 }
+
+/** What the app can control. Only the TV works so far. */
+internal enum class Device { Tv }
 
 internal enum class Tab(val label: String, val icon: Icon) { Remote("Remote", Icon.Tv), Browser("Browser", Icon.MousePointer) }
 

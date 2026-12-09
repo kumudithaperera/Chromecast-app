@@ -109,6 +109,7 @@ private val TABS = Tab.entries.filter { it != Tab.APPS || SHOW_APPS }
 fun RemoteScreen(
     ui: UiState,
     controller: TvController,
+    onDevices: () -> Unit,
     onSwitchTv: () -> Unit,
     onVoice: () -> Unit,
     browser: @Composable (onBack: () -> Unit) -> Unit,
@@ -126,6 +127,8 @@ fun RemoteScreen(
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(tab) { if (tab != Tab.APPS) editingApps = false }
     BackHandler(enabled = tab != Tab.REMOTE || editingApps) { if (editingApps) editingApps = false else go(Tab.REMOTE) }
+    // On the Remote tab, Back returns to All devices.
+    BackHandler(enabled = tab == Tab.REMOTE && !editingApps, onBack = onDevices)
 
     Column(Modifier.fillMaxSize().background(Tok.Ground).statusBarsPadding()) {
         when (tab) {
@@ -134,6 +137,7 @@ fun RemoteScreen(
                 status = statusLine(ui),
                 lamp = lampFor(ui.connection),
                 connected = connected,
+                onDevices = onDevices,
                 onSwitchTv = onSwitchTv,
                 onPower = { controller.key(Keys.POWER) },
             ) {
@@ -187,18 +191,20 @@ fun RemoteScreen(
     }
 }
 
-/** The Remote tab's header: the TV name opens the TV list, Power sits apart from Home, then the menu. */
+/** The Remote tab's header: back to All devices, the TV name opens the TV list, Power sits apart from Home, then the menu. */
 @Composable
 private fun RemoteHeader(
     tvName: String,
     status: String,
     lamp: Lamp,
     connected: Boolean,
+    onDevices: () -> Unit,
     onSwitchTv: () -> Unit,
     onPower: () -> Unit,
     menu: @Composable () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        HeaderButton(R.drawable.ic_arrow_left, "All devices", onDevices)
         Column(
             Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                 .clickable(role = Role.Button, onClickLabel = "Switch TV", onClick = onSwitchTv)
@@ -709,13 +715,13 @@ private fun normalizeLink(input: String): String? = when {
 
 // ---- status text ----
 
-private fun lampFor(c: Connection): Lamp = when (c) {
+internal fun lampFor(c: Connection): Lamp = when (c) {
     Connection.Connected -> Lamp.Ok
     Connection.Connecting, is Connection.Pairing -> Lamp.Busy
     else -> Lamp.Fault
 }
 
-private fun statusLine(ui: UiState): String = when (ui.connection) {
+internal fun statusLine(ui: UiState): String = when (ui.connection) {
     // No volume here: a Chromecast never reports a level, so any number would be made up.
     Connection.Connected -> buildList {
         add("Connected")

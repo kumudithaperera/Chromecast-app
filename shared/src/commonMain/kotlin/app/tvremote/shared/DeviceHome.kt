@@ -1,0 +1,115 @@
+package app.tvremote.shared
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import app.tvremote.atv.UiState
+
+/** "All devices": the first screen. Only the TV works so far; the AC and printer rows say they are coming. */
+@Composable
+internal fun DeviceHome(ui: UiState, onOpenTv: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 24.dp)) {
+            Txt("All devices", Type.Display)
+            Spacer(Modifier.height(10.dp))
+            Txt("Your phone and each device must be on the same Wi-Fi.", Type.Body)
+            Spacer(Modifier.height(28.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val tv = ui.tv
+                if (tv != null) {
+                    DeviceRow(Icon.Tv, tv.name, statusLine(ui), lampFor(ui.connection), onOpenTv)
+                } else {
+                    DeviceRow(Icon.Tv, "TV", "Chromecast with Google TV · set up", null, onOpenTv)
+                }
+                DeviceRow(Icon.AirVent, "Air conditioner", "Coming soon", null, onClick = null)
+                DeviceRow(Icon.Printer, "Printer", "Coming soon", null, onClick = null)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+            Column {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Tok.Seam))
+                Spacer(Modifier.height(18.dp))
+                Row(verticalAlignment = Alignment.Top) {
+                    Ico(Icon.ShieldCheck, tint = Tok.Dim, size = 18.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Txt("The app talks to each device over this Wi-Fi only.", Type.Small)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One device: icon on a round key, name, and a status line. A row with no [lamp] is not set up
+ * yet and is drawn dashed; one with no [onClick] is not available yet and has no chevron.
+ */
+@Composable
+private fun DeviceRow(icon: Icon, name: String, status: String, lamp: Lamp?, onClick: (() -> Unit)?) {
+    val shape = RoundedCornerShape(16.dp)
+    val ready = lamp != null
+    val base = Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(shape)
+    val surface = if (ready) {
+        base.background(Tok.Panel)
+    } else {
+        base.drawBehind {
+            drawRoundRect(
+                color = Tok.Seam,
+                cornerRadius = CornerRadius(16.dp.toPx()),
+                style = Stroke(width = 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
+            )
+        }
+    }
+    val clickable = if (onClick != null) surface.clickable(role = Role.Button, onClick = onClick) else surface
+    Row(
+        clickable.clearAndSetSemantics { contentDescription = "$name, $status" }
+            .padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val circle = Modifier.size(52.dp)
+        Box(
+            if (ready) circle.keyCap(Tok.Key, Tok.KeyLip, Tok.KeyHighlight, false) else circle.border(1.dp, Tok.Seam, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Ico(icon, tint = if (onClick != null) Tok.Bone else Tok.Dim) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Txt(name, Type.Subtitle.copy(color = if (onClick != null) Tok.Bone else Tok.Dim), maxLines = 1)
+            Spacer(Modifier.height(3.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (lamp != null) {
+                    Box(Modifier.size(8.dp).background(lamp.color, CircleShape))
+                    Spacer(Modifier.width(7.dp))
+                }
+                Txt(status, Type.Small, maxLines = 1)
+            }
+        }
+        if (onClick != null) Ico(Icon.ChevronRight, tint = Tok.Dim, size = 20.dp)
+    }
+}
