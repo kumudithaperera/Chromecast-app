@@ -53,6 +53,7 @@ import app.tvremote.lan.PrinterController
 import app.tvremote.lan.PrinterInfo
 import app.tvremote.lan.PrinterState
 import app.tvremote.phone.R
+import app.tvremote.phone.data.PrintInbox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -60,20 +61,28 @@ import kotlinx.coroutines.launch
 
 /** The printer: pick one until it is saved, then its status and print queue. */
 @Composable
-fun PrinterFlow(printer: PrinterController, onBack: () -> Unit) {
+fun PrinterFlow(printer: PrinterController, inbox: PrintInbox, onBack: () -> Unit) {
     DisposableEffect(printer) {
         printer.setVisible(true)
         onDispose { printer.setVisible(false) }
     }
     val ui by printer.ui.collectAsState()
-    BackHandler(onBack = onBack)
+    val document by inbox.pending.collectAsState()
+    val waiting = document
+    // Back drops a file that is waiting to print; otherwise it leaves the printer.
+    BackHandler { if (waiting != null) inbox.clear() else onBack() }
     Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        if (ui.host == null) PrinterFindScreen(printer, onBack) else PrinterMain(printer, onBack)
+        when {
+            // A file is waiting: choose a printer first if there isn't one yet, then print it.
+            ui.host == null -> PrinterFindScreen(printer, waiting?.name, onBack = { inbox.clear(); onBack() })
+            waiting != null -> PrintScreen(waiting, printer, onBack = inbox::clear, onSent = inbox::clear)
+            else -> PrinterMain(printer, onBack)
+        }
     }
 }
 
 @Composable
-private fun PrinterFindScreen(printer: PrinterController, onBack: () -> Unit) {
+private fun PrinterFindScreen(printer: PrinterController, printing: String?, onBack: () -> Unit) {
     var found by remember { mutableStateOf<List<PrinterInfo>>(emptyList()) }
     var searching by remember { mutableStateOf(true) }
     LaunchedEffect(printer) {
@@ -115,7 +124,11 @@ private fun PrinterFindScreen(printer: PrinterController, onBack: () -> Unit) {
         AcHeader("Add the printer", "Not set up yet", null, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(8.dp))
-            Text("Works with Wi-Fi printers on this network. Nothing is installed on the printer.", style = MaterialTheme.typography.bodyLarge, color = Tok.Dim)
+            Text(
+                if (printing != null) "Choose your printer to print “$printing”." else "Works with Wi-Fi printers on this network. Nothing is installed on the printer.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Tok.Dim,
+            )
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {

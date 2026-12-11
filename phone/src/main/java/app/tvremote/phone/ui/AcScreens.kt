@@ -462,7 +462,7 @@ private fun Controls(state: AcState?, online: Boolean, change: ((AcState) -> AcS
 }
 
 @Composable
-private fun OptionRow(label: String, value: String?, content: @Composable () -> Unit) {
+internal fun OptionRow(label: String, value: String?, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.titleSmall, color = Tok.Bone, modifier = Modifier.weight(1f))
         if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = Tok.Dim)

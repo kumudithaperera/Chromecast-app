@@ -2,6 +2,8 @@ package app.tvremote.phone
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.view.KeyEvent
@@ -40,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     controller = app.controller,
                     ac = app.ac,
                     printer = app.printer,
+                    printInbox = app.printInbox,
                     discovery = app.discovery,
                     browser = app.browser,
                     prefs = app.prefs,
@@ -48,6 +51,35 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        // A PDF or picture shared to the app opens the print screen, but not again after a rotation.
+        handledShare = savedInstanceState?.getString(HANDLED_SHARE)
+        handleShared(intent, skipHandled = true)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(HANDLED_SHARE, handledShare)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShared(intent, skipHandled = false)
+    }
+
+    /** The file last opened from a share, so a rotation or restore doesn't open it again. */
+    private var handledShare: String? = null
+
+    private fun handleShared(intent: Intent?, skipHandled: Boolean) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type == "text/plain") return
+        val uri = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        if (uri == null || (skipHandled && uri.toString() == handledShare)) return
+        handledShare = uri.toString()
+        app.printInbox.open(uri)
     }
 
     override fun onStart() {
@@ -62,6 +94,10 @@ class MainActivity : ComponentActivity() {
         app.controller.onBackground()
         app.ac.onBackground()
         app.printer.onBackground()
+    }
+
+    private companion object {
+        const val HANDLED_SHARE = "handled_share"
     }
 
     private fun startVoiceTyping() {

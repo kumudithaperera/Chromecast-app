@@ -39,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +63,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.tvremote.lan.AcController
 import app.tvremote.lan.PrinterController
+import app.tvremote.phone.data.PrintInbox
 import app.tvremote.phone.R
 import app.tvremote.phone.data.BrowserLink
 import app.tvremote.phone.data.Connection
@@ -79,13 +82,17 @@ val HEX_KEYS = listOf(
 )
 
 @Composable
-fun AppRoot(controller: TvController, ac: AcController, printer: PrinterController, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
+fun AppRoot(controller: TvController, ac: AcController, printer: PrinterController, printInbox: PrintInbox, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
     val ui by controller.state.collectAsState()
     val acUi by ac.ui.collectAsState()
     val printerUi by printer.ui.collectAsState()
+    val waitingDocument by printInbox.pending.collectAsState()
+    val rejectedFile by printInbox.rejected.collectAsState()
     // The app always opens on All devices; null means that screen is showing.
     var device by rememberSaveable { mutableStateOf<Device?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // A file shared to the app goes straight to printing it.
+    LaunchedEffect(waitingDocument) { if (waitingDocument != null) device = Device.PRINTER }
     val pairing = ui.connection as? Connection.Pairing
     val toDevices = {
         picking = false
@@ -96,7 +103,7 @@ fun AppRoot(controller: TvController, ac: AcController, printer: PrinterControll
         when {
             device == null -> DeviceHome(ui, acUi, printerUi, onOpenTv = { device = Device.TV }, onOpenAc = { device = Device.AC }, onOpenPrinter = { device = Device.PRINTER })
             device == Device.AC -> AcFlow(ac, onBack = toDevices)
-            device == Device.PRINTER -> PrinterFlow(printer, onBack = toDevices)
+            device == Device.PRINTER -> PrinterFlow(printer, printInbox, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -132,6 +139,15 @@ fun AppRoot(controller: TvController, ac: AcController, printer: PrinterControll
                     )
                 },
                 notes = { NotesScreen(notes) },
+            )
+        }
+        rejectedFile?.let { name ->
+            AlertDialog(
+                onDismissRequest = printInbox::dismissRejected,
+                containerColor = Tok.Panel,
+                title = { Text("Can't print that file", style = MaterialTheme.typography.headlineSmall, color = Tok.Bone) },
+                text = { Text("“$name” isn't a PDF or picture this app can open.", style = MaterialTheme.typography.bodyMedium, color = Tok.Dim) },
+                confirmButton = { PillButton("OK", printInbox::dismissRejected, primary = true, height = 48.dp) },
             )
         }
     }
