@@ -178,7 +178,7 @@ private fun TimeChip(time: String, on: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier
             .height(52.dp)
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(Radius.Key))
             .background(if (on) Tok.Key else Tok.Panel)
             .fieldBox(false, radius = 26.dp)
             .clickable(role = Role.Switch, onClick = onToggle)

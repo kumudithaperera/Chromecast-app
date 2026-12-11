@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,7 +41,7 @@ fun DPad(onKey: (Int) -> Unit, enabled: Boolean, modifier: Modifier = Modifier, 
     val rim = diameter * (10f / 276f)
     val mid = (diameter - arrowSize) / 2
     val far = diameter - arrowSize - rim
-    Box(modifier.size(diameter).alpha(if (enabled) 1f else 0.6f).background(Tok.Panel, CircleShape)) {
+    Box(modifier.size(diameter).alpha(if (enabled) 1f else 0.6f).background(Tok.Panel, RoundedCornerShape(Radius.Large))) {
         val arrow = Modifier.size(arrowSize)
         IconKey(R.drawable.ic_chevron_up, "Up", { onKey(Keys.DPAD_UP) }, arrow.offset(mid, rim), repeat = true, enabled = enabled, iconSize = 28.dp)
         IconKey(R.drawable.ic_chevron_down, "Down", { onKey(Keys.DPAD_DOWN) }, arrow.offset(mid, far), repeat = true, enabled = enabled, iconSize = 28.dp)
@@ -48,7 +49,7 @@ fun DPad(onKey: (Int) -> Unit, enabled: Boolean, modifier: Modifier = Modifier, 
         IconKey(R.drawable.ic_chevron_right, "Right", { onKey(Keys.DPAD_RIGHT) }, arrow.offset(far, mid), repeat = true, enabled = enabled, iconSize = 28.dp)
         val okAt = (diameter - okSize) / 2
         PhysicalKey("OK", { onKey(Keys.DPAD_CENTER) }, Modifier.size(okSize).offset(okAt, okAt), enabled = enabled, primary = true) {
-            Text("OK", fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (enabled) Tok.Ground else Tok.Bone)
+            Text("OK", fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (enabled) Tok.OnSignal else Tok.Bone)
         }
     }
 }

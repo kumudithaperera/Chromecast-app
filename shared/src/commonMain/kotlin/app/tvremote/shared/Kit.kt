@@ -71,13 +71,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal object Type {
-    val Display = TextStyle(color = Tok.Bone, fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
-    val Title = TextStyle(color = Tok.Bone, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-    val Subtitle = TextStyle(color = Tok.Bone, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    val Body = TextStyle(color = Tok.Dim, fontSize = 16.sp, lineHeight = 22.sp)
-    val Small = TextStyle(color = Tok.Dim, fontSize = 13.sp, lineHeight = 18.sp)
-    val Label = TextStyle(color = Tok.Bone, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-    val Mono = TextStyle(color = Tok.Bone, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
+    val Display get() = TextStyle(color = Tok.Bone, fontSize = 34.sp, fontWeight = FontWeight.Bold, lineHeight = 40.sp)
+    val Title get() = TextStyle(color = Tok.Bone, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    val Subtitle get() = TextStyle(color = Tok.Bone, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    val Body get() = TextStyle(color = Tok.Dim, fontSize = 16.sp, lineHeight = 22.sp)
+    val Small get() = TextStyle(color = Tok.Dim, fontSize = 13.sp, lineHeight = 18.sp)
+    val Label get() = TextStyle(color = Tok.Bone, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val Mono get() = TextStyle(color = Tok.Bone, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
 }
 
 @Composable
@@ -97,7 +97,7 @@ internal fun PillButton(
 ) {
     val on = primary && enabled
     val fg = when {
-        on -> Tok.Ground
+        on -> Tok.OnSignal
         enabled -> Tok.Bone
         else -> Tok.Dim
     }
@@ -105,7 +105,7 @@ internal fun PillButton(
         modifier
             .height(height)
             .keyCap(if (on) Tok.Signal else Tok.Key, if (on) Tok.SignalLip else Tok.KeyLip, if (on) null else Tok.KeyHighlight, false)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(30))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (icon != null) 12.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
@@ -123,7 +123,7 @@ internal fun PillButton(
 @Composable
 internal fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Tok.Dim) {
     Box(
-        modifier.height(56.dp).clip(RoundedCornerShape(28.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        modifier.height(56.dp).clip(RoundedCornerShape(Radius.Key)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Txt(text, Type.Label.copy(color = color)) }
 }
@@ -138,12 +138,17 @@ internal fun HeaderButton(icon: Icon, description: String, onClick: () -> Unit) 
     ) { Ico(icon) }
 }
 
-internal enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault) }
+/** A status lamp. The colour is read when drawn, so it follows the light or dark palette. */
+internal enum class Lamp(private val pick: () -> Color) {
+    Ok({ Tok.Ok }), Busy({ Tok.Signal }), Fault({ Tok.Fault }), Idle({ Tok.Dim });
+
+    val color: Color get() = pick()
+}
 
 /** A connection problem with a title, an explanation and its actions in a row underneath. */
 @Composable
 internal fun ProblemCard(title: String, body: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tok.Panel).height(IntrinsicSize.Min)) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).height(IntrinsicSize.Min)) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(Tok.Fault))
         Column(Modifier.weight(1f).padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -179,7 +184,7 @@ internal fun Tag(text: String, color: Color, border: Color) {
     Txt(
         text,
         TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-        Modifier.border(1.dp, border, RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 1.dp),
+        Modifier.border(1.dp, border, RoundedCornerShape(Radius.Small)).padding(horizontal = 7.dp, vertical = 1.dp),
     )
 }
 
@@ -263,11 +268,11 @@ internal fun Segmented(
     icons: List<Icon?> = emptyList(),
     height: Dp = 40.dp,
 ) {
-    Row(modifier.fillMaxWidth().height(height).border(1.dp, Tok.Seam, RoundedCornerShape(height / 2)).padding(if (height < 40.dp) 2.dp else 3.dp)) {
+    Row(modifier.fillMaxWidth().height(height).border(1.dp, Tok.Seam, RoundedCornerShape(height * 0.34f)).padding(if (height < 40.dp) 2.dp else 3.dp)) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(height / 2))
+                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(height * 0.34f - (if (height < 40.dp) 2.dp else 3.dp)))
                     .background(if (on) Tok.Bone else Color.Transparent)
                     .semantics { this.selected = on }
                     .clickable(role = Role.Tab, onClick = { onSelect(i) }),
@@ -364,7 +369,7 @@ internal fun TrailPad(hint: String, modifier: Modifier = Modifier, gestures: Mod
         }
     }
     Box(
-        modifier.clip(RoundedCornerShape(24.dp)).background(Tok.Panel)
+        modifier.clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -450,8 +455,8 @@ internal fun CodeEntry(
                     else -> Color.Transparent
                 }
                 Box(
-                    Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(10.dp)).background(Tok.Panel)
-                        .border(2.dp, border, RoundedCornerShape(10.dp)),
+                    Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(Radius.Small)).background(Tok.Panel)
+                        .border(2.dp, border, RoundedCornerShape(Radius.Small)),
                     contentAlignment = Alignment.Center,
                 ) { Txt(code.getOrNull(i)?.toString().orEmpty(), Type.Mono.copy(fontSize = 26.sp)) }
             }

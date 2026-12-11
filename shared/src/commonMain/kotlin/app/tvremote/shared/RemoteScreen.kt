@@ -44,7 +44,14 @@ private val PAD_GAP = 12.dp
 
 /** The Remote tab of the Android app's revamp, with the keys this iPhone version supports. */
 @Composable
-internal fun RemoteScreen(ui: UiState, controller: TvController, onSwitchTv: () -> Unit, onForget: () -> Unit, openSettings: () -> Unit) {
+internal fun RemoteScreen(
+    ui: UiState,
+    controller: TvController,
+    onDevices: () -> Unit,
+    onSwitchTv: () -> Unit,
+    onForget: () -> Unit,
+    openSettings: () -> Unit,
+) {
     val connected = ui.connection is Connection.Connected
     val tvName = ui.tv?.name ?: "TV"
     var menuOpen by remember { mutableStateOf(false) }
@@ -53,7 +60,7 @@ internal fun RemoteScreen(ui: UiState, controller: TvController, onSwitchTv: () 
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            RemoteHeader(tvName, statusLine(ui), lampFor(ui.connection), connected, onSwitchTv, onPower = { key(Keys.POWER) }) {
+            RemoteHeader(tvName, statusLine(ui), lampFor(ui.connection), connected, onDevices, onSwitchTv, onPower = { key(Keys.POWER) }) {
                 HeaderButton(Icon.More, "More options") { menuOpen = true }
             }
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -116,7 +123,7 @@ private val DPadKey.code: Int
         DPadKey.Ok -> Keys.DPAD_CENTER
     }
 
-private fun statusLine(ui: UiState): String = when (ui.connection) {
+internal fun statusLine(ui: UiState): String = when (ui.connection) {
     Connection.Connected -> when {
         ui.poweredOn == false -> "Connected · TV is off"
         else -> ui.model?.let { "Connected · $it" } ?: "Connected"
@@ -126,26 +133,28 @@ private fun statusLine(ui: UiState): String = when (ui.connection) {
     else -> "Not connected"
 }
 
-private fun lampFor(c: Connection): Lamp = when (c) {
+internal fun lampFor(c: Connection): Lamp = when (c) {
     Connection.Connected -> Lamp.Ok
     Connection.Connecting, is Connection.Pairing -> Lamp.Busy
     else -> Lamp.Fault
 }
 
-/** The TV name opens the TV list; Power sits apart from Home, then the menu. */
+/** Back to All devices, then the TV name opens the TV list; Power sits apart from Home, then the menu. */
 @Composable
 private fun RemoteHeader(
     tvName: String,
     status: String,
     lamp: Lamp,
     connected: Boolean,
+    onDevices: () -> Unit,
     onSwitchTv: () -> Unit,
     onPower: () -> Unit,
     menu: @Composable () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        HeaderButton(Icon.ArrowLeft, "All devices", onDevices)
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+            Modifier.weight(1f).clip(RoundedCornerShape(Radius.Medium))
                 .clickable(role = Role.Button, onClick = onSwitchTv)
                 .semantics(mergeDescendants = true) { contentDescription = "$tvName, $status. Switch TV" }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -221,7 +230,7 @@ internal fun Overlay(onDismiss: () -> Unit, alignment: Alignment, content: @Comp
 @Composable
 internal fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>, dangerLast: Boolean = true) {
     Overlay(onDismiss, Alignment.TopEnd) {
-        Column(Modifier.width(240.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel).border(1.dp, Tok.Seam, RoundedCornerShape(16.dp))) {
+        Column(Modifier.width(240.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).border(1.dp, Tok.Seam, RoundedCornerShape(Radius.Medium))) {
             items.forEachIndexed { i, (label, action) ->
                 val danger = dangerLast && i == items.lastIndex
                 if (danger) Box(Modifier.fillMaxWidth().height(1.dp).background(Tok.Seam))
@@ -241,7 +250,7 @@ internal fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>, 
 @Composable
 internal fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     Overlay(onDismiss, Alignment.Center) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tok.Panel).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel).padding(20.dp)) {
             Txt(title, Type.Title)
             Spacer(Modifier.height(8.dp))
             Txt(body, Type.Body)

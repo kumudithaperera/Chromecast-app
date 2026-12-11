@@ -96,13 +96,13 @@ internal fun TvPickerScreen(
             items(found, key = { it.host }) { tv ->
                 val paired = isPaired(tv.host)
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
+                    Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel)
                         .clickable(role = Role.Button) { onPick(tv) }
                         .semantics { contentDescription = "${tv.name}, ${if (paired) "paired" else "new"}, ${tv.host}" }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(44.dp).background(Tok.Key, CircleShape), contentAlignment = Alignment.Center) { Ico(Icon.Tv) }
+                    Box(Modifier.size(44.dp).background(Tok.Key, RoundedCornerShape(30)), contentAlignment = Alignment.Center) { Ico(Icon.Tv) }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,7 +154,7 @@ internal fun TvPickerScreen(
                     decorator = TextFieldDecorator { inner ->
                         Box(
                             Modifier.fillMaxWidth().height(52.dp)
-                                .border(if (focused) 2.dp else 1.dp, if (focused) Tok.Signal else Tok.Seam, RoundedCornerShape(12.dp))
+                                .border(if (focused) 2.dp else 1.dp, if (focused) Tok.Signal else Tok.Seam, RoundedCornerShape(Radius.Medium))
                                 .padding(horizontal = 14.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {

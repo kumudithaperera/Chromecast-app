@@ -109,6 +109,7 @@ private val TABS = Tab.entries.filter { it != Tab.APPS || SHOW_APPS }
 fun RemoteScreen(
     ui: UiState,
     controller: TvController,
+    onDevices: () -> Unit,
     onSwitchTv: () -> Unit,
     onVoice: () -> Unit,
     browser: @Composable (onBack: () -> Unit) -> Unit,
@@ -126,6 +127,8 @@ fun RemoteScreen(
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(tab) { if (tab != Tab.APPS) editingApps = false }
     BackHandler(enabled = tab != Tab.REMOTE || editingApps) { if (editingApps) editingApps = false else go(Tab.REMOTE) }
+    // On the Remote tab, Back returns to All devices.
+    BackHandler(enabled = tab == Tab.REMOTE && !editingApps, onBack = onDevices)
 
     Column(Modifier.fillMaxSize().background(Tok.Ground).statusBarsPadding()) {
         when (tab) {
@@ -134,6 +137,7 @@ fun RemoteScreen(
                 status = statusLine(ui),
                 lamp = lampFor(ui.connection),
                 connected = connected,
+                onDevices = onDevices,
                 onSwitchTv = onSwitchTv,
                 onPower = { controller.key(Keys.POWER) },
             ) {
@@ -153,8 +157,8 @@ fun RemoteScreen(
             }
             Tab.APPS -> Header("Apps", if (connected) "Opens on $tvName" else statusLine(ui), lampFor(ui.connection)) {
                 Box(
-                    Modifier.padding(end = 4.dp).height(40.dp).clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, Tok.Seam, RoundedCornerShape(20.dp))
+                    Modifier.padding(end = 4.dp).height(40.dp).clip(RoundedCornerShape(Radius.Key))
+                        .border(1.dp, Tok.Seam, RoundedCornerShape(Radius.Key))
                         .clickable(role = Role.Button) { editingApps = !editingApps }
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
@@ -187,20 +191,22 @@ fun RemoteScreen(
     }
 }
 
-/** The Remote tab's header: the TV name opens the TV list, Power sits apart from Home, then the menu. */
+/** The Remote tab's header: back to All devices, the TV name opens the TV list, Power sits apart from Home, then the menu. */
 @Composable
 private fun RemoteHeader(
     tvName: String,
     status: String,
     lamp: Lamp,
     connected: Boolean,
+    onDevices: () -> Unit,
     onSwitchTv: () -> Unit,
     onPower: () -> Unit,
     menu: @Composable () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        HeaderButton(R.drawable.ic_arrow_left, "All devices", onDevices)
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+            Modifier.weight(1f).clip(RoundedCornerShape(Radius.Medium))
                 .clickable(role = Role.Button, onClickLabel = "Switch TV", onClick = onSwitchTv)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
@@ -365,7 +371,7 @@ private fun TypeBox(controller: TvController, enabled: Boolean) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     recent.forEach { t ->
                         Row(
-                            Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).border(1.dp, Tok.Seam, RoundedCornerShape(18.dp))
+                            Modifier.height(36.dp).clip(RoundedCornerShape(Radius.Medium)).border(1.dp, Tok.Seam, RoundedCornerShape(Radius.Medium))
                                 .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Type $t on the TV") { update(t) }
                                 .padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -436,8 +442,8 @@ private fun QuickLaunch(ui: UiState, shortcuts: List<Shortcut>, width: Dp, enabl
         if (lead != null) {
             if (lead == live) {
                 Row(
-                    Modifier.width(chip).height(keySize).clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
-                        .border(1.dp, Tok.Dim, RoundedCornerShape(16.dp))
+                    Modifier.width(chip).height(keySize).clip(RoundedCornerShape(Radius.Key)).background(Tok.Panel)
+                        .border(1.dp, Tok.Dim, RoundedCornerShape(Radius.Key))
                         .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Open ${lead.name} on TV") { onLaunch(lead.link) }
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -473,7 +479,7 @@ private fun AppLogo(s: Shortcut, size: Dp) {
     if (logo != null) {
         Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(size).clip(RoundedCornerShape(6.dp)))
     } else {
-        Box(Modifier.size(size).background(Tok.Key, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).background(Tok.Key, RoundedCornerShape(30)), contentAlignment = Alignment.Center) {
             Ico(R.drawable.ic_app_window, size = size * 0.6f)
         }
     }
@@ -541,8 +547,8 @@ private fun AppsTab(ui: UiState, controller: TvController, editing: Boolean) {
                     SectionLabel("On TV now")
                     Spacer(Modifier.height(10.dp))
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
-                            .border(1.dp, Tok.Dim, RoundedCornerShape(16.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel)
+                            .border(1.dp, Tok.Dim, RoundedCornerShape(Radius.Medium))
                             .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -550,7 +556,7 @@ private fun AppsTab(ui: UiState, controller: TvController, editing: Boolean) {
                         if (logo != null) {
                             Image(painterResource(logo), contentDescription = null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)))
                         } else {
-                            Box(Modifier.size(36.dp).background(Tok.Key, CircleShape), contentAlignment = Alignment.Center) { Ico(R.drawable.ic_tv, size = 20.dp) }
+                            Box(Modifier.size(36.dp).background(Tok.Key, RoundedCornerShape(30)), contentAlignment = Alignment.Center) { Ico(R.drawable.ic_tv, size = 20.dp) }
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
@@ -568,7 +574,7 @@ private fun AppsTab(ui: UiState, controller: TvController, editing: Boolean) {
             Column(
                 Modifier
                     .height(104.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(Radius.Key))
                     .background(Tok.Panel)
                     .alpha(if (enabled || editing) 1f else 0.55f)
                     .combinedClickable(
@@ -584,7 +590,7 @@ private fun AppsTab(ui: UiState, controller: TvController, editing: Boolean) {
                     AppLogo(s, 32.dp)
                     Spacer(Modifier.weight(1f))
                     if (editing) {
-                        Box(Modifier.size(24.dp).background(Tok.Key, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(24.dp).background(Tok.Key, RoundedCornerShape(30)), contentAlignment = Alignment.Center) {
                             Ico(R.drawable.ic_x, size = 14.dp)
                         }
                     }
@@ -598,11 +604,11 @@ private fun AppsTab(ui: UiState, controller: TvController, editing: Boolean) {
                 Column(
                     Modifier
                         .height(104.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(Radius.Key))
                         .drawBehind {
                             drawRoundRect(
                                 Tok.Seam,
-                                cornerRadius = CornerRadius(16.dp.toPx()),
+                                cornerRadius = CornerRadius(Radius.Key.toPx()),
                                 style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))),
                             )
                         }
@@ -709,13 +715,13 @@ private fun normalizeLink(input: String): String? = when {
 
 // ---- status text ----
 
-private fun lampFor(c: Connection): Lamp = when (c) {
+internal fun lampFor(c: Connection): Lamp = when (c) {
     Connection.Connected -> Lamp.Ok
     Connection.Connecting, is Connection.Pairing -> Lamp.Busy
     else -> Lamp.Fault
 }
 
-private fun statusLine(ui: UiState): String = when (ui.connection) {
+internal fun statusLine(ui: UiState): String = when (ui.connection) {
     // No volume here: a Chromecast never reports a level, so any number would be made up.
     Connection.Connected -> buildList {
         add("Connected")

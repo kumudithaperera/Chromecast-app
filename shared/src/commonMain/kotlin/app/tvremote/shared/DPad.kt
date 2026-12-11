@@ -5,12 +5,14 @@ package app.tvremote.shared
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,19 +51,77 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Which palette the app uses. System follows the phone's light or dark setting. */
+internal enum class Appearance {
+    System, Light, Dark;
+
+    companion object {
+        fun from(text: String?): Appearance = entries.firstOrNull { it.name == text } ?: System
+    }
+}
+
+/** True when [appearance] means the dark palette right now. */
+@Composable
+internal fun isDark(appearance: Appearance): Boolean = when (appearance) {
+    Appearance.System -> isSystemInDarkTheme()
+    Appearance.Light -> false
+    Appearance.Dark -> true
+}
+
+private class Palette(
+    val ground: Color, val panel: Color, val key: Color, val seam: Color, val bone: Color, val dim: Color,
+    val signal: Color, val ok: Color, val fault: Color, val keyHighlight: Color, val keyLip: Color, val signalLip: Color,
+)
+
+/** Palette from the Doop canvas brief: a 1970s moulded-plastic pocket calculator, in black or in cream. */
+private val DarkPalette = Palette(
+    ground = Color(0xFF121211), panel = Color(0xFF1C1C1A), key = Color(0xFF2C2B29), seam = Color(0xFF3B3A37),
+    bone = Color(0xFFEDEAE2), dim = Color(0xFFA5A29A), signal = Color(0xFFF4BE1D), ok = Color(0xFF7CC27F),
+    fault = Color(0xFFF0705A), keyHighlight = Color(0xFF3F3E3A), keyLip = Color(0xFF000000), signalLip = Color(0xFF7A5E06),
+)
+
+private val LightPalette = Palette(
+    ground = Color(0xFFEFEDE6), panel = Color(0xFFE4E1D8), key = Color(0xFFD6D3C9), seam = Color(0xFFC4C0B4),
+    bone = Color(0xFF1D1C1A), dim = Color(0xFF6B6860), signal = Color(0xFFF4BE1D), ok = Color(0xFF3E8E43),
+    fault = Color(0xFFBE4029), keyHighlight = Color(0xFFF6F4EE), keyLip = Color(0xFFA9A59A), signalLip = Color(0xFFB58A0A),
+)
+
+/**
+ * The colours every screen uses. They read from the current palette, so a screen redraws when
+ * [useAppearance] switches between light and dark.
+ */
 internal object Tok {
-    val Ground = Color(0xFF121211) // moulded plastic
-    val Panel = Color(0xFF1C1C1A) // case panel
-    val Key = Color(0xFF2C2B29) // key cap
-    val Seam = Color(0xFF3B3A37) // pressed key
-    val Bone = Color(0xFFEDEAE2) // printed legend
-    val Dim = Color(0xFFA5A29A) // worn legend
-    val Ok = Color(0xFF7CC27F) // status lamp
-    val Fault = Color(0xFFF0705A) // fault lamp
-    val Signal = Color(0xFFF4BE1D) // the yellow key
-    val KeyHighlight = Color(0xFF3F3E3A)
-    val KeyLip = Color(0xFF000000)
-    val SignalLip = Color(0xFF7A5E06)
+    private var palette by mutableStateOf(DarkPalette)
+
+    fun use(dark: Boolean) {
+        val next = if (dark) DarkPalette else LightPalette
+        if (palette !== next) palette = next
+    }
+
+    val Ground get() = palette.ground
+    val Panel get() = palette.panel
+    val Key get() = palette.key
+    val Seam get() = palette.seam
+    val Bone get() = palette.bone
+    val Dim get() = palette.dim
+    val Ok get() = palette.ok
+    val Fault get() = palette.fault
+    val Signal get() = palette.signal
+    val KeyHighlight get() = palette.keyHighlight
+    val KeyLip get() = palette.keyLip
+    val SignalLip get() = palette.signalLip
+
+    /** Text and icons on the yellow key: dark in both palettes. */
+    val OnSignal = Color(0xFF121211)
+}
+
+/** Corner radii: between a pill and a square. */
+internal object Radius {
+    val Small = 8.dp
+    val Medium = 12.dp
+    val Large = 18.dp
+    /** Pill-shaped keys, chips and buttons. */
+    val Key = 16.dp
 }
 
 /** [chevron] is the arrow's Lucide icon (ISC licence) as three points on a 24x24 grid. */
@@ -85,7 +145,7 @@ internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp, enabled: Boolean = tru
     val mid = (diameter - arrowSize) / 2
     val far = diameter - arrowSize - rim
     // Absolute alignment and offsets: Left and Right must not flip in right-to-left languages.
-    Box(Modifier.size(diameter).background(Tok.Panel, CircleShape), contentAlignment = AbsoluteAlignment.TopLeft) {
+    Box(Modifier.size(diameter).background(Tok.Panel, RoundedCornerShape(Radius.Large)), contentAlignment = AbsoluteAlignment.TopLeft) {
         @Composable
         fun Arrow(key: DPadKey, x: Dp, y: Dp) {
             PhysicalKey(key.label, { onKey(key) }, Modifier.size(arrowSize).absoluteOffset(x, y), repeat = true, enabled = enabled) {
@@ -98,7 +158,7 @@ internal fun DPad(onKey: (DPadKey) -> Unit, diameter: Dp, enabled: Boolean = tru
         Arrow(DPadKey.Right, far, mid)
         val okAt = (diameter - okSize) / 2
         PhysicalKey(DPadKey.Ok.label, { onKey(DPadKey.Ok) }, Modifier.size(okSize).absoluteOffset(okAt, okAt), primary = true, enabled = enabled) {
-            BasicText(DPadKey.Ok.label, style = TextStyle(color = if (enabled) Tok.Ground else Tok.Bone, fontSize = 20.sp, fontWeight = FontWeight.Bold))
+            BasicText(DPadKey.Ok.label, style = TextStyle(color = if (enabled) Tok.OnSignal else Tok.Bone, fontSize = 20.sp, fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -147,7 +207,8 @@ internal fun PhysicalKey(
 /** Draws a moulded round key: a 2dp lip below and a 1dp highlight along the top edge. */
 internal fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean): Modifier =
     drawBehind {
-        val r = CornerRadius(size.height / 2f)
+        // A key is a rounded rectangle, not a pill: the corner is about a third of its short side.
+        val r = CornerRadius(minOf(size.width, size.height) * 0.3f)
         val lipH = 2.dp.toPx()
         val dy = if (pressed) lipH else 0f
         if (!pressed) drawRoundRect(lip, topLeft = Offset(0f, lipH), size = size, cornerRadius = r)

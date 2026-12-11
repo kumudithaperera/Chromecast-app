@@ -82,9 +82,10 @@ fun Ico(@DrawableRes res: Int, tint: Color = Tok.Bone, size: Dp = 22.dp, descrip
 }
 
 /** Draws a moulded key: a 2dp lip below and a 1dp highlight along the top edge. */
-private fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean, radius: Dp?): Modifier =
+internal fun Modifier.keyCap(fill: Color, lip: Color, highlight: Color?, pressed: Boolean, radius: Dp?): Modifier =
     drawBehind {
-        val r = CornerRadius(radius?.toPx() ?: (size.height / 2f))
+        // A key is a rounded rectangle, not a pill: the corner is about a third of its short side.
+        val r = CornerRadius(radius?.toPx() ?: (minOf(size.width, size.height) * 0.3f))
         val lipH = 2.dp.toPx()
         val dy = if (pressed) lipH else 0f
         if (!pressed) drawRoundRect(lip, topLeft = Offset(0f, lipH), size = size, cornerRadius = r)
@@ -250,7 +251,7 @@ fun PillButton(
 ) {
     val on = primary && enabled
     val fg = when {
-        on -> Tok.Ground
+        on -> Tok.OnSignal
         enabled -> Tok.Bone
         else -> Tok.Dim
     }
@@ -258,7 +259,7 @@ fun PillButton(
         modifier
             .height(height)
             .keyCap(if (on) Tok.Signal else Tok.Key, if (on) Tok.SignalLip else Tok.KeyLip, if (on) null else Tok.KeyHighlight, false, null)
-            .clip(RoundedCornerShape(50))
+            .clip(RoundedCornerShape(30))
             .clickable(enabled = enabled && !busy, role = Role.Button, onClick = onClick)
             .padding(horizontal = if (icon != null) 12.dp else 18.dp),
         horizontalArrangement = Arrangement.Center,
@@ -282,14 +283,19 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     Box(
         modifier
             .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(Radius.Key))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
 }
 
-enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault) }
+/** A status lamp. The colour is read when drawn, so it follows the light or dark palette. */
+enum class Lamp(private val pick: () -> Color) {
+    Ok({ Tok.Ok }), Busy({ Tok.Signal }), Fault({ Tok.Fault }), Idle({ Tok.Dim });
+
+    val color: Color get() = pick()
+}
 
 /** Screen header: title, a status lamp line, and optional trailing actions. */
 @Composable
@@ -324,7 +330,7 @@ fun Header(
 @Composable
 fun HeaderButton(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+        Modifier.size(48.dp).clip(RoundedCornerShape(30)).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Ico(icon) }
@@ -347,7 +353,7 @@ fun PanelMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuItem>) {
         expanded = expanded,
         onDismissRequest = onDismiss,
         containerColor = Tok.Panel,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Radius.Medium),
         border = androidx.compose.foundation.BorderStroke(1.dp, Tok.Seam),
         modifier = Modifier.width(240.dp),
     ) {
@@ -387,12 +393,12 @@ fun Segmented(
     height: Dp = 40.dp,
 ) {
     Row(
-        modifier.fillMaxWidth().height(height).border(1.dp, Tok.Seam, RoundedCornerShape(height / 2)).padding(if (height < 40.dp) 2.dp else 3.dp),
+        modifier.fillMaxWidth().height(height).border(1.dp, Tok.Seam, RoundedCornerShape(height * 0.34f)).padding(if (height < 40.dp) 2.dp else 3.dp),
     ) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(height / 2))
+                Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(height * 0.34f - (if (height < 40.dp) 2.dp else 3.dp)))
                     .background(if (on) Tok.Bone else Color.Transparent)
                     .clickable(role = Role.Tab, onClick = { onSelect(i) }),
                 contentAlignment = Alignment.Center,
@@ -439,7 +445,7 @@ fun BottomNav(tabs: List<NavTab>, selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 fun FaultBanner(message: String, modifier: Modifier = Modifier, action: @Composable () -> Unit) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tok.Panel),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(3.dp).height(104.dp).background(Tok.Fault))
@@ -451,7 +457,7 @@ fun FaultBanner(message: String, modifier: Modifier = Modifier, action: @Composa
 /** A connection problem with a title, an explanation and its actions in a row underneath. */
 @Composable
 fun ProblemCard(title: String, body: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Tok.Panel).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(Tok.Fault))
         Column(Modifier.weight(1f).padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
@@ -496,7 +502,7 @@ fun TrailPad(hint: String, modifier: Modifier = Modifier, enabled: Boolean = tru
     }
     Box(
         modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Radius.Large))
             .background(Tok.Panel)
             .alpha(if (enabled) 1f else 0.5f)
             .pointerInput(enabled) {
@@ -589,8 +595,8 @@ fun CodeEntry(
                     else -> Color.Transparent
                 }
                 Box(
-                    Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(10.dp)).background(Tok.Panel)
-                        .border(if (shownError != null) 1.5.dp else 2.dp, border, RoundedCornerShape(10.dp)),
+                    Modifier.weight(1f).height(64.dp).clip(RoundedCornerShape(Radius.Small)).background(Tok.Panel)
+                        .border(if (shownError != null) 1.5.dp else 2.dp, border, RoundedCornerShape(Radius.Small)),
                     contentAlignment = Alignment.Center,
                 ) { Text(ch, fontFamily = Mono, fontSize = 26.sp, color = Tok.Bone) }
             }

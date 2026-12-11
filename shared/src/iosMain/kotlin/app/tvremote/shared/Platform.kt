@@ -64,6 +64,22 @@ interface IosKeychain {
 }
 
 /** Browses Bonjour for `_androidtvremote2._tcp`. Callbacks come on the main queue. */
+/** Opens PDFs and pictures for printing, in Swift (PDFKit and UIKit draw them). */
+interface IosDocuments {
+    /** The file at [path], or null if it isn't a PDF or picture iOS can read. The file may be deleted once this returns. */
+    fun open(path: String): IosDocument?
+}
+
+interface IosDocument {
+    val name: String
+    val pageCount: Int
+
+    /** Page [index] drawn on a white [widthPx] by [heightPx] sheet as a JPEG, or null if it can't be drawn. */
+    fun renderPage(index: Int, widthPx: Int, heightPx: Int): NSData?
+
+    fun close()
+}
+
 interface IosBonjour {
     fun start(listener: IosBonjourListener)
     fun stop()

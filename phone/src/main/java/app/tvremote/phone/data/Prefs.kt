@@ -1,6 +1,7 @@
 package app.tvremote.phone.data
 
 import android.content.Context
+import app.tvremote.phone.ui.Appearance
 import app.tvremote.protocol.Credential
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,6 +30,11 @@ class Prefs(context: Context) {
                 }
             }.apply()
         }
+
+    /** Light, dark, or follow the phone. */
+    var appearance: Appearance
+        get() = runCatching { Appearance.valueOf(sp.getString("appearance", null) ?: "") }.getOrDefault(Appearance.System)
+        set(value) = sp.edit().putString("appearance", value.name).apply()
 
     /** SHA-256 of the TV's certificate, remembered on first connection. */
     fun pin(host: String): String? = sp.getString("pin_$host", null)

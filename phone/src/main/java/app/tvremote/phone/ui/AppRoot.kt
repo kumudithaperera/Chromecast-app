@@ -39,6 +39,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +61,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.tvremote.lan.AcController
+import app.tvremote.lan.PrinterController
+import app.tvremote.phone.data.PrintInbox
 import app.tvremote.phone.R
 import app.tvremote.phone.data.BrowserLink
 import app.tvremote.phone.data.Connection
@@ -77,13 +82,28 @@ val HEX_KEYS = listOf(
 )
 
 @Composable
-fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
+fun AppRoot(appearance: Appearance, onAppearance: (Appearance) -> Unit, controller: TvController, ac: AcController, printer: PrinterController, printInbox: PrintInbox, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
     val ui by controller.state.collectAsState()
+    val acUi by ac.ui.collectAsState()
+    val printerUi by printer.ui.collectAsState()
+    val waitingDocument by printInbox.pending.collectAsState()
+    val rejectedFile by printInbox.rejected.collectAsState()
+    // The app always opens on All devices; null means that screen is showing.
+    var device by rememberSaveable { mutableStateOf<Device?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    // A file shared to the app goes straight to printing it.
+    LaunchedEffect(waitingDocument) { if (waitingDocument != null) device = Device.PRINTER }
     val pairing = ui.connection as? Connection.Pairing
+    val toDevices = {
+        picking = false
+        device = null
+    }
 
     Box(Modifier.fillMaxSize().background(Tok.Ground)) {
         when {
+            device == null -> DeviceHome(ui, acUi, printerUi, appearance, onAppearance, onOpenTv = { device = Device.TV }, onOpenAc = { device = Device.AC }, onOpenPrinter = { device = Device.PRINTER })
+            device == Device.AC -> AcFlow(ac, onBack = toDevices)
+            device == Device.PRINTER -> PrinterFlow(printer, printInbox, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -92,7 +112,8 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
                     picking = false
                     controller.choose(it)
                 },
-                onBack = if (ui.tv != null) ({ picking = false }) else null,
+                // With no TV yet, Back leaves the TV for All devices.
+                onBack = if (ui.tv != null) ({ picking = false }) else toDevices,
             )
             pairing != null -> PairScreen(
                 state = pairing,
@@ -103,6 +124,7 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
             else -> RemoteScreen(
                 ui = ui,
                 controller = controller,
+                onDevices = toDevices,
                 onSwitchTv = { picking = true },
                 onVoice = onVoice,
                 browser = { onBack ->
@@ -117,6 +139,15 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
                     )
                 },
                 notes = { NotesScreen(notes) },
+            )
+        }
+        rejectedFile?.let { name ->
+            AlertDialog(
+                onDismissRequest = printInbox::dismissRejected,
+                containerColor = Tok.Panel,
+                title = { Text("Can't print that file", style = MaterialTheme.typography.headlineSmall, color = Tok.Bone) },
+                text = { Text("“$name” isn't a PDF or picture this app can open.", style = MaterialTheme.typography.bodyMedium, color = Tok.Dim) },
+                confirmButton = { PillButton("OK", printInbox::dismissRejected, primary = true, height = 48.dp) },
             )
         }
     }
@@ -206,12 +237,12 @@ fun TvPickerScreen(discovery: TvDiscovery, current: Tv?, isPaired: (String) -> B
             }
             items(found, key = { it.host }) { tv ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
+                    Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel)
                         .clickable(role = Role.Button, onClickLabel = "Connect to ${tv.name}") { onPick(tv) }
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(44.dp).background(Tok.Key, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).background(Tok.Key, RoundedCornerShape(30)), contentAlignment = Alignment.Center) {
                         Ico(R.drawable.ic_tv, size = 22.dp)
                     }
                     Spacer(Modifier.width(14.dp))
@@ -296,6 +327,6 @@ private fun Tag(text: String, color: Color, border: Color) {
         text,
         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
         color = color,
-        modifier = Modifier.border(1.dp, border, RoundedCornerShape(10.dp)).padding(horizontal = 7.dp, vertical = 1.dp),
+        modifier = Modifier.border(1.dp, border, RoundedCornerShape(Radius.Small)).padding(horizontal = 7.dp, vertical = 1.dp),
     )
 }

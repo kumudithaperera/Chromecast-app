@@ -105,7 +105,7 @@ internal fun ScrollStrip(send: (Command) -> Unit, speed: () -> Float, modifier: 
 
     Box(
         modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Radius.Large))
             .background(Tok.Panel)
             .semantics { contentDescription = "Scroll strip. Drag up or down to scroll the page. Tap the arrows to move a screenful." }
             .onSizeChanged { height = it.height.toFloat() }
