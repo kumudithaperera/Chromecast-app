@@ -27,6 +27,8 @@ internal fun ippUri(name: String, value: String) = IppAttr(0x45, name, listOf(va
 
 internal fun ippName(name: String, value: String) = IppAttr(0x42, name, listOf(value.encodeToByteArray()))
 
+internal fun ippMime(name: String, value: String) = IppAttr(0x49, name, listOf(value.encodeToByteArray()))
+
 internal fun ippEnum(name: String, value: Int) = IppAttr(0x23, name, listOf(int32(value)))
 
 private fun int32(v: Int) = byteArrayOf((v ushr 24).toByte(), (v ushr 16).toByte(), (v ushr 8).toByte(), v.toByte())
@@ -39,12 +41,16 @@ internal class IppGroup(val tag: Int, val attributes: Map<String, List<Any>>) {
     fun texts(name: String): List<String> = attributes[name].orEmpty().filterIsInstance<String>()
 }
 
-internal class IppResponse(val status: Int, val groups: List<IppGroup>) {
+/** [end] is where the message ends in the bytes it was read from; a request's document data follows it. */
+internal class IppResponse(val status: Int, val groups: List<IppGroup>, val end: Int = 0) {
     fun groups(tag: Int): List<IppGroup> = groups.filter { it.tag == tag }
 }
 
 /** Internet Printing Protocol 1.1 (RFC 8010): just the pieces the printer screens need. */
 internal object Ipp {
+    const val PRINT_JOB = 0x0002
+    const val CREATE_JOB = 0x0005
+    const val SEND_DOCUMENT = 0x0006
     const val CANCEL_JOB = 0x0008
     const val GET_JOBS = 0x000A
     const val GET_PRINTER_ATTRIBUTES = 0x000B
@@ -56,7 +62,16 @@ internal object Ipp {
     /** Success, including "ok but some attributes were ignored". */
     fun succeeded(status: Int) = status in 0x0000..0x00FF
 
-    fun request(operation: Int, requestId: Int, printerUri: String, user: String, extra: List<IppAttr>): ByteArray {
+    /** [job] are the job's own settings (copies, colour...), [data] is the document that follows the message. */
+    fun request(
+        operation: Int,
+        requestId: Int,
+        printerUri: String,
+        user: String,
+        extra: List<IppAttr>,
+        job: List<IppAttr> = emptyList(),
+        data: ByteArray = ByteArray(0),
+    ): ByteArray {
         val out = ByteWriter()
         out.u8(1)
         out.u8(1)
@@ -68,7 +83,12 @@ internal object Ipp {
         write(out, ippUri("printer-uri", printerUri))
         write(out, ippName("requesting-user-name", user))
         extra.forEach { write(out, it) }
+        if (job.isNotEmpty()) {
+            out.u8(JOB_GROUP)
+            job.forEach { write(out, it) }
+        }
         out.u8(0x03)
+        out.bytes(data)
         return out.toByteArray()
     }
 
@@ -129,7 +149,7 @@ internal object Ipp {
             i++
             if (t == 0x03) {
                 flush()
-                return IppResponse(status, groups)
+                return IppResponse(status, groups, i)
             }
             if (t <= 0x0F) {
                 flush()

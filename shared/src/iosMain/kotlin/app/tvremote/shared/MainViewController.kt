@@ -17,7 +17,7 @@ import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UIKit.UIViewController
 
 /** The app's one object, made by Swift with the platform pieces Kotlin can't do itself. Call it on the main thread. */
-class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets: IosSecrets, bonjour: IosBonjour) {
+class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets: IosSecrets, bonjour: IosBonjour, private val documents: IosDocuments) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val defaults = Defaults()
     private val controller = TvController(
@@ -31,10 +31,18 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
     private val browser = BrowserLink(IosConnector(browserTls), KeychainStore(secrets), scope)
     private val discovery = IosDiscovery(bonjour)
     private val ac = AcController(KeychainAcStore(secrets), PosixLanConnector(), PosixLanUdp(), scope)
+    private val printInbox = PrintInbox()
     private val printer = PrinterController(DefaultsPrinterStore(defaults), PosixLanConnector(), PosixLanConnector(800), PosixLanUdp(), scope)
 
     fun viewController(): UIViewController = ComposeUIViewController {
-        App(controller, discovery, browser, defaults, ac, printer, openSettings = ::openSettings)
+        App(controller, discovery, browser, defaults, ac, printer, printInbox, ::decodePreview, openSettings = ::openSettings)
+    }
+
+    /** A PDF or picture handed to the app (the share sheet's "Open in"): offers it for printing. */
+    fun openDocument(path: String) {
+        val name = path.substringAfterLast('/')
+        val document = documents.open(path)
+        if (document == null) printInbox.reject(name) else printInbox.offer(IosPrintDocument(document))
     }
 
     fun onForeground() {

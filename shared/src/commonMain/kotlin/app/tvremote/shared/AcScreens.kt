@@ -438,7 +438,7 @@ private fun Controls(state: AcState?, online: Boolean, change: ((AcState) -> AcS
 }
 
 @Composable
-private fun OptionRow(label: String, value: String?, content: @Composable () -> Unit) {
+internal fun OptionRow(label: String, value: String?, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Txt(label, Type.Label, Modifier.weight(1f))
         if (value != null) Txt(value, Type.Small.copy(fontSize = 14.sp))

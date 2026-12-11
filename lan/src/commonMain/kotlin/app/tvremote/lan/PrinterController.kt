@@ -29,6 +29,9 @@ interface PrinterStore {
 /** A printer found on the Wi-Fi. */
 data class PrinterInfo(val host: String, val name: String, val model: String?)
 
+/** What happened to a document sent to the printer. */
+enum class PrintResult { Sent, Unreachable, Refused, BadDocument }
+
 enum class PrinterConn { Idle, Connecting, Online, Unreachable }
 
 data class PrinterUi(
@@ -145,6 +148,27 @@ class PrinterController(
             _ui.update { it.copy(cancelling = cancelAsked.keys.toSet()) }
         }
         return ok || gone
+    }
+
+    /**
+     * Sends [document] to the printer as one job, drawing its pages as it goes. [onProgress] gets the number of pages
+     * sent so far. The queue is read again afterwards so the job shows at once.
+     */
+    suspend fun print(document: PrintDocument, options: PrintOptions, onProgress: (sent: Int) -> Unit = {}): PrintResult {
+        val s = setup ?: return PrintResult.Unreachable
+        val link = PrinterLink(connector, s.host)
+        val result = try {
+            link.print(document.name, document.pageCount, options, onProgress) { i ->
+                document.renderPage(i, options.paper.widthPx, options.paper.heightPx)
+            }
+            PrintResult.Sent
+        } catch (e: PrinterException) {
+            if (e.kind == PrinterException.Kind.Refused) PrintResult.Refused else PrintResult.Unreachable
+        } catch (_: DocumentException) {
+            PrintResult.BadDocument
+        }
+        if (result == PrintResult.Sent) refresh(link)
+        return result
     }
 
     fun forget() {

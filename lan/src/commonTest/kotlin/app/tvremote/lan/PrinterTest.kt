@@ -24,6 +24,17 @@ private class FakePrinter(val host: String = "10.0.0.5") : LanConnector {
 
     /** True when a cancel is accepted but the job keeps printing until the test lets it stop, like a real printer. */
     var cancelLingers = false
+
+    /** Printing: what the printer was sent, and how it should behave. */
+    class Sent(val operation: Int, val settings: IppGroup?, val operationAttrs: IppGroup, val size: Int)
+    val sent = mutableListOf<Sent>()
+    var createJobSupported = true
+    /** Answer the n-th Send-Document (1-based) with this IPP status instead of success. */
+    var failSendNumber = 0
+    var failSendStatus = 0x0400
+    private val madeBy = mutableMapOf<Int, String>()
+    private var nextJobId = 20
+    private var sends = 0
     var chunked = false
     var httpStatus = 200
     var connections = 0
@@ -47,15 +58,19 @@ private class FakePrinter(val host: String = "10.0.0.5") : LanConnector {
             if (end < 0) return
             val length = Regex("Content-Length: (\\d+)").find(text)!!.groupValues[1].toInt()
             if (request.size < end + 4 + length) return
-            val ipp = Ipp.parse(request.copyOfRange(end + 4, end + 4 + length))
-            replies += http(answer(ipp))
+            val body = request.copyOfRange(end + 4, end + 4 + length)
+            val ipp = Ipp.parse(body)
+            replies += http(answer(ipp, body.size - ipp.end))
         }
 
         override fun close() {}
     }
 
-    private fun answer(request: IppResponse): ByteArray {
+    private fun answer(request: IppResponse, dataSize: Int): ByteArray {
         val operation = request.groups(Ipp.OPERATION_GROUP).first()
+        if (request.status in listOf(Ipp.PRINT_JOB, Ipp.CREATE_JOB, Ipp.SEND_DOCUMENT)) {
+            sent += Sent(request.status, request.groups(Ipp.JOB_GROUP).firstOrNull(), operation, dataSize)
+        }
         return when (request.status) {
             Ipp.GET_PRINTER_ATTRIBUTES -> Ipp.response(
                 0, 1,
@@ -80,10 +95,22 @@ private class FakePrinter(val host: String = "10.0.0.5") : LanConnector {
                     )
                 },
             )
+            Ipp.CREATE_JOB, Ipp.PRINT_JOB -> {
+                if (request.status == Ipp.CREATE_JOB && !createJobSupported) return Ipp.response(0x0501, 1, emptyList())
+                val id = nextJobId++
+                madeBy[id] = operation.text("requesting-user-name") ?: ""
+                jobs += Triple(id, operation.text("job-name") ?: "job", 3)
+                Ipp.response(0, 1, listOf(Ipp.JOB_GROUP to listOf(ippInteger("job-id", id), ippEnum("job-state", 3))))
+            }
+            Ipp.SEND_DOCUMENT -> {
+                sends++
+                if (sends == failSendNumber) Ipp.response(failSendStatus, 1, emptyList())
+                else Ipp.response(0, 1, listOf(Ipp.JOB_GROUP to listOf(ippInteger("job-id", operation.int("job-id") ?: 0), ippEnum("job-state", 3))))
+            }
             Ipp.CANCEL_JOB -> {
                 val id = operation.int("job-id")
                 when {
-                    operation.text("requesting-user-name") != owner -> Ipp.response(0x0403, 1, emptyList())
+                    operation.text("requesting-user-name") != (madeBy[id] ?: owner) -> Ipp.response(0x0403, 1, emptyList())
                     cancelLingers -> Ipp.response(0, 1, emptyList())
                     jobs.removeAll { it.first == id } -> Ipp.response(0, 1, emptyList())
                     else -> Ipp.response(0x0406, 1, emptyList())
@@ -272,6 +299,80 @@ class PrinterTest {
         advanceTimeBy(31_000)
         runCurrent()
         assertEquals(emptySet(), c.ui.value.cancelling)
+    }
+
+    private class FakeDocument(override val name: String = "Report", override val pageCount: Int = 3) : PrintDocument {
+        val drawn = mutableListOf<Triple<Int, Int, Int>>()
+        override suspend fun renderPage(index: Int, widthPx: Int, heightPx: Int): ByteArray {
+            drawn += Triple(index, widthPx, heightPx)
+            return ByteArray(1000 + index) { 7 }
+        }
+        override suspend fun preview(index: Int, maxPx: Int) = ByteArray(10)
+        override fun close() {}
+    }
+
+    @Test
+    fun printsAllPagesAsOneJobWithTheChosenSettings() = runTest {
+        val progress = mutableListOf<Int>()
+        val options = PrintOptions(copies = 2, color = false, quality = PrintQuality.High, paper = Paper.Letter)
+        val id = link.print("Report", 3, options, { progress += it }) { ByteArray(1000 + it) }
+        assertEquals(20, id)
+        assertEquals(listOf(Ipp.CREATE_JOB, Ipp.SEND_DOCUMENT, Ipp.SEND_DOCUMENT, Ipp.SEND_DOCUMENT), printer.sent.map { it.operation })
+        val settings = printer.sent.first().settings!!
+        assertEquals(2, settings.int("copies"))
+        assertEquals("monochrome", settings.text("print-color-mode"))
+        assertEquals(5, settings.int("print-quality"))
+        assertEquals("na_letter_8.5x11in", settings.text("media"))
+        assertEquals("fit", settings.text("print-scaling"))
+        assertEquals(listOf(1000, 1001, 1002), printer.sent.drop(1).map { it.size })
+        assertEquals(listOf(false, false, true), printer.sent.drop(1).map { it.operationAttrs.bool("last-document") })
+        assertEquals(listOf("image/jpeg"), printer.sent.drop(1).map { it.operationAttrs.text("document-format") }.distinct())
+        assertEquals(listOf(1, 2, 3), progress)
+    }
+
+    @Test
+    fun aPrinterThatWontMakeAJobAheadGetsOneJobPerPage() = runTest {
+        printer.createJobSupported = false
+        link.print("Report", 2, PrintOptions()) { ByteArray(500) }
+        assertEquals(listOf(Ipp.CREATE_JOB, Ipp.PRINT_JOB, Ipp.PRINT_JOB), printer.sent.map { it.operation })
+        assertEquals(listOf("Report (1 of 2)", "Report (2 of 2)"), printer.sent.drop(1).map { it.operationAttrs.text("job-name") })
+        assertEquals("color", printer.sent[1].settings!!.text("print-color-mode"))
+        assertEquals(listOf(500, 500), printer.sent.drop(1).map { it.size })
+    }
+
+    @Test
+    fun aJobThatFailsHalfwayIsCancelled() = runTest {
+        printer.failSendNumber = 2
+        assertFailsWith<PrinterException> { link.print("Report", 3, PrintOptions()) { ByteArray(10) } }
+        // Nothing of the half-sent document is left in the queue.
+        assertEquals(listOf(6, 7), link.jobs().map { it.id })
+    }
+
+    @Test
+    fun theControllerDrawsEachPageAtThePaperSizeAndShowsTheJob() = runTest {
+        val c = controller(MemoryStore(saved))
+        c.setVisible(true)
+        runCurrent()
+        val doc = FakeDocument()
+        assertEquals(PrintResult.Sent, c.print(doc, PrintOptions(paper = Paper.A4)))
+        assertEquals(listOf(Triple(0, 2480, 3508), Triple(1, 2480, 3508), Triple(2, 2480, 3508)), doc.drawn)
+        assertTrue(c.ui.value.jobs.any { it.name == "Report" })
+    }
+
+    @Test
+    fun theControllerSaysWhyAPrintFailed() = runTest {
+        val c = controller(MemoryStore(saved))
+        printer.failSendNumber = 1
+        printer.failSendStatus = 0x040A
+        assertEquals(PrintResult.Refused, c.print(FakeDocument(pageCount = 1), PrintOptions()))
+        printer.reachable = false
+        assertEquals(PrintResult.Unreachable, c.print(FakeDocument(pageCount = 1), PrintOptions()))
+    }
+
+    @Test
+    fun copiesStayWithinWhatThePrinterTakes() {
+        assertFailsWith<IllegalArgumentException> { PrintOptions(copies = 0) }
+        assertFailsWith<IllegalArgumentException> { PrintOptions(copies = 100) }
     }
 
     @Test

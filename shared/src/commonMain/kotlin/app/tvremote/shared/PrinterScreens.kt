@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,18 +56,25 @@ import kotlinx.coroutines.launch
 
 /** The printer: pick one until it is saved, then its status and print queue. */
 @Composable
-internal fun PrinterFlow(printer: PrinterController, onBack: () -> Unit) {
+internal fun PrinterFlow(printer: PrinterController, inbox: PrintInbox, decode: (ByteArray) -> ImageBitmap?, onBack: () -> Unit) {
     DisposableEffect(printer) {
         printer.setVisible(true)
         onDispose { printer.setVisible(false) }
     }
     val ui by printer.ui.collectAsState()
-    if (ui.host == null) PrinterFindScreen(printer, onBack) else PrinterMain(printer, onBack)
+    val document by inbox.pending.collectAsState()
+    val waiting = document
+    when {
+        // A file is waiting: choose a printer first if there isn't one yet, then print it.
+        ui.host == null -> PrinterFindScreen(printer, waiting?.name, onBack = { inbox.clear(); onBack() })
+        waiting != null -> PrintScreen(waiting, printer, decode, onBack = inbox::clear, onSent = inbox::clear)
+        else -> PrinterMain(printer, onBack)
+    }
 }
 
 /** "Add the printer": printers answering on the Wi-Fi, tips, and a typed address. */
 @Composable
-private fun PrinterFindScreen(printer: PrinterController, onBack: () -> Unit) {
+private fun PrinterFindScreen(printer: PrinterController, printing: String?, onBack: () -> Unit) {
     var found by remember { mutableStateOf<List<PrinterInfo>>(emptyList()) }
     var searching by remember { mutableStateOf(true) }
     LaunchedEffect(printer) {
@@ -108,7 +116,10 @@ private fun PrinterFindScreen(printer: PrinterController, onBack: () -> Unit) {
         AcHeader("Add the printer", "Not set up yet", null, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(8.dp))
-            Txt("Works with Wi-Fi printers on this network. Nothing is installed on the printer.", Type.Body)
+            Txt(
+                if (printing != null) "Choose your printer to print “$printing”." else "Works with Wi-Fi printers on this network. Nothing is installed on the printer.",
+                Type.Body,
+            )
             Spacer(Modifier.height(22.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (searching) {

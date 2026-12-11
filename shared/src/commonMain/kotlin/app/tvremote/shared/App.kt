@@ -26,12 +26,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.Modifier
 import app.tvremote.atv.Connection
 import app.tvremote.atv.Tv
@@ -57,13 +59,19 @@ internal fun App(
     prefs: KeyValueStore,
     ac: AcController,
     printer: PrinterController,
+    printInbox: PrintInbox,
+    decodePreview: (ByteArray) -> ImageBitmap?,
     openSettings: () -> Unit,
 ) {
     val ui by controller.state.collectAsState()
     val acUi by ac.ui.collectAsState()
     val printerUi by printer.ui.collectAsState()
+    val waitingDocument by printInbox.pending.collectAsState()
+    val rejectedFile by printInbox.rejected.collectAsState()
     // The app always opens on All devices; null means that screen is showing.
     var device by remember { mutableStateOf<Device?>(null) }
+    // A file shared to the app goes straight to printing it.
+    LaunchedEffect(waitingDocument) { if (waitingDocument != null) device = Device.Printer }
     var picking by remember { mutableStateOf(false) }
     var tab by remember { mutableStateOf(Tab.Remote) }
     val pairing = ui.connection as? Connection.Pairing
@@ -83,7 +91,7 @@ internal fun App(
         when {
             device == null -> DeviceHome(ui, acUi, printerUi, onOpenTv = { device = Device.Tv }, onOpenAc = { device = Device.Ac }, onOpenPrinter = { device = Device.Printer })
             device == Device.Ac -> AcFlow(ac, onBack = toDevices)
-            device == Device.Printer -> PrinterFlow(printer, onBack = toDevices)
+            device == Device.Printer -> PrinterFlow(printer, printInbox, decodePreview, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -125,12 +133,21 @@ internal fun App(
                 openSettings = openSettings,
             )
         }
+        rejectedFile?.let { name ->
+            Confirm(
+                title = "Can't print that file",
+                body = "“$name” isn't a PDF or picture this app can open.",
+                action = "OK",
+                onConfirm = printInbox::dismissRejected,
+                onDismiss = printInbox::dismissRejected,
+            )
+        }
       }
         if (device == Device.Tv && ui.tv != null && !picking && pairing == null && !keyboardOpen) TabBar(tab) { tab = it }
     }
 }
 
-/** What the app can control. The printer comes later. */
+/** What the app can control. */
 internal enum class Device { Tv, Ac, Printer }
 
 internal enum class Tab(val label: String, val icon: Icon) { Remote("Remote", Icon.Tv), Browser("Browser", Icon.MousePointer) }

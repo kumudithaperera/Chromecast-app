@@ -101,17 +101,84 @@ class PrinterLink(
         call(Ipp.CANCEL_JOB, listOf(ippInteger("job-id", jobId)), owner ?: USER)
     }
 
-    private suspend fun call(operation: Int, extra: List<IppAttr>, user: String = USER): IppResponse {
+    /**
+     * Prints [pageCount] pages as one job. [page] gives page `i` as a JPEG. The job is made first and the pages sent
+     * into it one by one (so the queue shows one document); a printer that won't take that gets one job per page.
+     * Returns the job's id. Throws [PrinterException]; a job that was started but not finished is cancelled.
+     */
+    suspend fun print(
+        name: String,
+        pageCount: Int,
+        options: PrintOptions,
+        onProgress: (sent: Int) -> Unit = {},
+        page: suspend (Int) -> ByteArray,
+    ): Int {
+        require(pageCount > 0) { "no pages" }
+        val settings = jobSettings(options)
+        val jobId = try {
+            call(Ipp.CREATE_JOB, listOf(ippName("job-name", name)), job = settings).groups(Ipp.JOB_GROUP).firstOrNull()?.int("job-id")
+        } catch (e: PrinterException) {
+            if (e.kind == PrinterException.Kind.Refused) null else throw e
+        }
+        if (jobId != null) {
+            try {
+                for (i in 0 until pageCount) {
+                    call(
+                        Ipp.SEND_DOCUMENT,
+                        listOf(ippInteger("job-id", jobId), ippMime("document-format", JPEG), ippBoolean("last-document", i == pageCount - 1)),
+                        data = page(i),
+                        timeout = UPLOAD_TIMEOUT,
+                    )
+                    onProgress(i + 1)
+                }
+            } catch (e: Throwable) {
+                runCatching { cancel(jobId, USER) }
+                throw e
+            }
+            return jobId
+        }
+        var first = 0
+        for (i in 0 until pageCount) {
+            val title = if (pageCount == 1) name else "$name (${i + 1} of $pageCount)"
+            val id = call(
+                Ipp.PRINT_JOB,
+                listOf(ippName("job-name", title), ippMime("document-format", JPEG)),
+                job = settings,
+                data = page(i),
+                timeout = UPLOAD_TIMEOUT,
+            ).groups(Ipp.JOB_GROUP).firstOrNull()?.int("job-id") ?: 0
+            if (i == 0) first = id
+            onProgress(i + 1)
+        }
+        return first
+    }
+
+    private fun jobSettings(o: PrintOptions): List<IppAttr> = listOf(
+        ippInteger("copies", o.copies),
+        ippKeyword("print-color-mode", if (o.color) "color" else "monochrome"),
+        ippEnum("print-quality", o.quality.ipp),
+        ippKeyword("media", o.paper.ipp),
+        ippKeyword("print-scaling", "fit"),
+    )
+
+    private suspend fun call(
+        operation: Int,
+        extra: List<IppAttr>,
+        user: String = USER,
+        job: List<IppAttr> = emptyList(),
+        data: ByteArray = ByteArray(0),
+        timeout: Duration = answerTimeout,
+    ): IppResponse {
         val id = ++requestId
-        val body = Ipp.request(operation, id, "ipp://$host:$port$path", user, extra)
-        val response = Ipp.parse(post(body))
+        val body = Ipp.request(operation, id, "ipp://$host:$port$path", user, extra, job, data)
+        val response = Ipp.parse(post(body, timeout))
         if (!Ipp.succeeded(response.status)) {
             throw PrinterException(PrinterException.Kind.Refused, "IPP status 0x${response.status.toString(16)}")
         }
         return response
     }
 
-    private suspend fun post(body: ByteArray): ByteArray {
+    private suspend fun post(body: ByteArray, timeout: Duration): ByteArray {
         val socket = try {
             connector.connect(host, port)
         } catch (e: AcException) {
@@ -120,7 +187,7 @@ class PrinterLink(
         try {
             val head = "POST $path HTTP/1.1\r\nHost: $host:$port\r\nContent-Type: application/ipp\r\n" +
                 "Content-Length: ${body.size}\r\nConnection: close\r\n\r\n"
-            return withTimeout(answerTimeout) {
+            return withTimeout(timeout) {
                 socket.write(head.encodeToByteArray() + body)
                 readResponse(socket)
             }
@@ -210,5 +277,9 @@ class PrinterLink(
     private companion object {
         /** Whom requests come from, when no job's owner applies. */
         const val USER = "phone"
+        const val JPEG = "image/jpeg"
+
+        /** A page is a megabyte or two over Wi-Fi, and the printer answers only once it has it all. */
+        val UPLOAD_TIMEOUT = 60.seconds
     }
 }

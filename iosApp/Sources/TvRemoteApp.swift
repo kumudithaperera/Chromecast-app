@@ -11,7 +11,8 @@ struct TvRemoteApp: App {
             browserTls: TlsConnector(keychain: nil),
             keychain: keychain,
             secrets: Secrets(),
-            bonjour: Bonjour()
+            bonjour: Bonjour(),
+            documents: Documents()
         )
     }()
 
@@ -19,6 +20,10 @@ struct TvRemoteApp: App {
         WindowGroup {
             // Compose handles the safe areas itself.
             ComposeScreen(remote: remote).ignoresSafeArea()
+                // A PDF or picture sent here from the share sheet ("Open in").
+                .onOpenURL { url in
+                    if url.isFileURL { remote.openDocument(path: url.path) }
+                }
         }
         .onChange(of: scenePhase) { phase in
             // No network while in the background: the links close at once and reopen on return.

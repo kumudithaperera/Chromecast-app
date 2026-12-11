@@ -22,8 +22,19 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSLocalNetworkUsageDescription: Finds your TV and air conditioner on this Wi-Fi and controls them.
+        NSLocalNetworkUsageDescription: Finds your TV, air conditioner and printer on this Wi-Fi and controls them.
         NSBonjourServices: [_androidtvremote2._tcp]
+        LSSupportsOpeningDocumentsInPlace: false
+        # Shows the app in the share sheet for PDFs and pictures, to print them.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PDF document
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.adobe.pdf]
+          - CFBundleTypeName: Picture
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.jpeg, public.png, public.heic, public.image]
     settings:
       base:
         TARGETED_DEVICE_FAMILY: "1"
