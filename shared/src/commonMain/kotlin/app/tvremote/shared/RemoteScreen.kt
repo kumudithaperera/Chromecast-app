@@ -154,7 +154,7 @@ private fun RemoteHeader(
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         HeaderButton(Icon.ArrowLeft, "All devices", onDevices)
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+            Modifier.weight(1f).clip(RoundedCornerShape(Radius.Medium))
                 .clickable(role = Role.Button, onClick = onSwitchTv)
                 .semantics(mergeDescendants = true) { contentDescription = "$tvName, $status. Switch TV" }
                 .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -230,7 +230,7 @@ internal fun Overlay(onDismiss: () -> Unit, alignment: Alignment, content: @Comp
 @Composable
 internal fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>, dangerLast: Boolean = true) {
     Overlay(onDismiss, Alignment.TopEnd) {
-        Column(Modifier.width(240.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel).border(1.dp, Tok.Seam, RoundedCornerShape(16.dp))) {
+        Column(Modifier.width(240.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).border(1.dp, Tok.Seam, RoundedCornerShape(Radius.Medium))) {
             items.forEachIndexed { i, (label, action) ->
                 val danger = dangerLast && i == items.lastIndex
                 if (danger) Box(Modifier.fillMaxWidth().height(1.dp).background(Tok.Seam))
@@ -250,7 +250,7 @@ internal fun Menu(onDismiss: () -> Unit, items: List<Pair<String, () -> Unit>>, 
 @Composable
 internal fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     Overlay(onDismiss, Alignment.Center) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tok.Panel).padding(20.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel).padding(20.dp)) {
             Txt(title, Type.Title)
             Spacer(Modifier.height(8.dp))
             Txt(body, Type.Body)

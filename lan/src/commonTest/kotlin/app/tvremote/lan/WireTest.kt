@@ -21,6 +21,12 @@ class WireTest {
     }
 
     @Test
+    fun toggleDisplayFrameMatchesMsmart() {
+        assertContentEquals(hex("aa21ac00000000000003410200ff020002000000000000000000000000000031a019"), AcFrames.toggleDisplay(0x31, beep = false))
+        assertContentEquals(hex("aa21ac00000000000003414200ff0200020000000000000000000000000000315821"), AcFrames.toggleDisplay(0x31, beep = true))
+    }
+
+    @Test
     fun setFrameMatchesMsmart() {
         val state = AcFrames.parseState(hex("aa23ac00000000000303c00145660000003c0010045c6b20000000000000000000020d79"))!!.copy(
             power = true, target = 24.5, mode = AcMode.COOL, fan = AcFan.AUTO, swing = AcSwing.VERTICAL,

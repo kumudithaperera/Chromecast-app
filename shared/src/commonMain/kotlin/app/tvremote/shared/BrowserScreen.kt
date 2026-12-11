@@ -208,7 +208,7 @@ private fun Controls(link: BrowserLink, prefs: KeyValueStore, tvName: String) {
             Header("Browser on TV", if (fullscreen) "Playing full screen on $tvName" else "Cursor active on $tvName", Lamp.Ok) {
                 // Open tabs at a glance; tapping goes to the next one.
                 Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                    Modifier.size(48.dp).clip(RoundedCornerShape(Radius.Medium))
                         .semantics { contentDescription = "Next tab (${page.tabIndex + 1} of ${page.tabCount})" }
                         .clickable(role = Role.Button) { send(Command.Tab(TabAction.NEXT)) },
                     contentAlignment = Alignment.Center,
@@ -275,7 +275,7 @@ private fun Controls(link: BrowserLink, prefs: KeyValueStore, tvName: String) {
                 prefs.set(SPEED_KEY, speed.toString())
             }
             Overlay(::done, Alignment.Center) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tok.Panel).padding(20.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel).padding(20.dp)) {
                     Txt("Pointer speed", Type.Title)
                     Spacer(Modifier.height(12.dp))
                     Slider(
@@ -315,7 +315,7 @@ private fun TrackpadPage(
         if (page.blocked.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tok.Panel)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel)
                     .clickable(role = Role.Button, onClickLabel = "Allow once") { send(Command.Nav(NavAction.ALLOW_BLOCKED)) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -358,7 +358,7 @@ private fun TrackpadPage(
             PhysicalKey(if (keyboard) "Hide keyboard" else "Keyboard", onKeyboard, Modifier.weight(1f).height(60.dp)) { Ico(Icon.Keyboard) }
             // Click shares the key row, so the trackpad gets the height a separate row would take.
             PhysicalKey("Click", { send(Command.Click) }, Modifier.weight(1.9f).height(60.dp), primary = true) {
-                Txt("Click", Type.Label.copy(color = Tok.Ground, fontWeight = FontWeight.Bold))
+                Txt("Click", Type.Label.copy(color = Tok.OnSignal, fontWeight = FontWeight.Bold))
             }
         }
         Spacer(Modifier.height(16.dp))

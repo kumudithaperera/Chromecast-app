@@ -268,7 +268,7 @@ private fun Controls(
     Header("Browser on TV", if (fullscreen) "Playing full screen on $tvName" else "Cursor active on $tvName", Lamp.Ok) {
         // Open tabs at a glance; tapping goes to the next one.
         Box(
-            Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+            Modifier.size(48.dp).clip(RoundedCornerShape(Radius.Medium))
                 .clickable(role = Role.Button, onClickLabel = "Next tab (${page.tabIndex + 1} of ${page.tabCount})") { link.send(Command.Tab(TabAction.NEXT)) },
             contentAlignment = Alignment.Center,
         ) {
@@ -390,7 +390,7 @@ private fun TrackpadPage(
         if (page.blocked.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Tok.Panel)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel)
                     .clickable(role = Role.Button) { link.send(Command.Nav(NavAction.ALLOW_BLOCKED)) }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +424,7 @@ private fun TrackpadPage(
             IconKey(R.drawable.ic_keyboard, if (keyboard) "Hide keyboard" else "Keyboard", onKeyboard, Modifier.weight(1f).height(60.dp))
             // Click shares the key row, so the trackpad gets the height a separate row would take.
             PhysicalKey("Click", { link.send(Command.Click) }, Modifier.weight(1.9f).height(60.dp), primary = true) {
-                Text("Click", fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Tok.Ground)
+                Text("Click", fontFamily = Grotesk, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Tok.OnSignal)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -742,7 +742,7 @@ private fun Transport(video: VideoState, enabled: Boolean, send: (Command) -> Un
             { send(Command.Video(VideoAction.TOGGLE)) },
             Modifier.weight(1.4f).height(76.dp),
             primary = true,
-        ) { Ico(if (video.playing) R.drawable.ic_pause else R.drawable.ic_play, tint = Tok.Ground, size = 32.dp) }
+        ) { Ico(if (video.playing) R.drawable.ic_pause else R.drawable.ic_play, tint = Tok.OnSignal, size = 32.dp) }
         PhysicalKey("Forward 10 seconds", { send(Command.Video(VideoAction.SKIP, 10f)) }, Modifier.weight(1f).height(64.dp), enabled = enabled) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("10", fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Tok.Bone)
@@ -865,7 +865,7 @@ private fun ScrollStrip(link: BrowserLink, speed: () -> Float, modifier: Modifie
 
     Box(
         modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Radius.Large))
             .background(Tok.Panel)
             .semantics { contentDescription = "Scroll strip. Drag up or down to scroll the page. Tap the arrows to move a screenful." }
             .onSizeChanged { height = it.height.toFloat() }

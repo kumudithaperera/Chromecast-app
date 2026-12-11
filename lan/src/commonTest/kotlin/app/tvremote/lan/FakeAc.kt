@@ -19,6 +19,7 @@ internal class FakeAc(
     var fan = AcFan.AUTO
     var swing = AcSwing.OFF
     var indoor = 22.5
+    var displayOn = true
 
     var reachable = true
     /** Ignores commands (but still answers the handshake). */
@@ -81,6 +82,11 @@ internal class FakeAc(
             val frame = V2.decode(v2)
             commands++
             if (silent) return
+            // msmart-ng's toggle-display request: a query frame whose byte 14 is 0x02 (a state query has 0x03).
+            if (frame.u(9) == 0x03 && frame.u(14) == 0x02) {
+                displayOn = !displayOn
+                lastBeep = frame.u(11) and 0x40 != 0
+            }
             if (frame.u(9) == 0x02) {
                 power = frame.u(11) and 0x01 != 0
                 lastBeep = frame.u(11) and 0x40 != 0
@@ -125,6 +131,7 @@ internal class FakeAc(
         p[7] = swing.toByte()
         p[11] = (indoor * 2 + 50).toInt().toByte()
         p[12] = 0xFF.toByte()
+        p[14] = if (displayOn) 0x00 else 0x70
         p[19] = 40
         return AcFrames.frame(0x03, p, 0)
     }

@@ -82,6 +82,8 @@ class AcController(
     private var foreground = true
     private var session: Job? = null
     private var changes = Channel<AcState>(Channel.CONFLATED)
+    /** One entry per tap: unlike [changes] these must not merge, because two flips cancel out. */
+    private var displayFlips = Channel<Unit>(Channel.UNLIMITED)
 
     /** The AC screen appeared or went away. */
     fun setVisible(visible: Boolean) {
@@ -112,6 +114,14 @@ class AcController(
         val next = change(now)
         _ui.update { it.copy(state = next) }
         changes.trySend(next)
+    }
+
+    /** Flips the AC's display light: shown at once, then sent (the AC only has a toggle for it). */
+    fun toggleDisplay() {
+        val now = _ui.value.state ?: return
+        if (_ui.value.status != AcStatus.Online) return
+        _ui.update { it.copy(state = now.copy(displayOn = !now.displayOn)) }
+        displayFlips.trySend(Unit)
     }
 
     /** Midea ACs answering on the Wi-Fi, or at [host] only. */
@@ -177,7 +187,9 @@ class AcController(
             return
         }
         changes = Channel(Channel.CONFLATED)
+        displayFlips = Channel(Channel.UNLIMITED)
         val inbox = changes
+        val flips = displayFlips
         session = scope.launch {
             _ui.update { it.copy(status = if (it.status == AcStatus.Online) AcStatus.Online else AcStatus.Connecting) }
             try {
@@ -187,7 +199,14 @@ class AcController(
                     var waited = Duration.ZERO
                     while (waited < poll) {
                         val next = inbox.tryReceive().getOrNull()
-                        if (next != null) {
+                        if (flips.tryReceive().isSuccess) {
+                            val shown = _ui.value.state
+                            val reported = l.toggleDisplay(beep = true)
+                            // Keep showing what the user did meanwhile; the next read puts the rest right.
+                            if (_ui.value.state == shown) report(reported)
+                            if (next != null) changes.trySend(next)
+                            waited = Duration.ZERO
+                        } else if (next != null) {
                             // The beep matches the AC's own remote: a chirp for each change.
                             val reported = l.apply(next, beep = true)
                             // Keep showing a newer change the user made while this one was on its way.

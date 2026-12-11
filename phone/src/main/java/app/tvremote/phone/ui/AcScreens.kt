@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -157,7 +159,7 @@ private fun AcFindScreen(ac: AcController, onBack: () -> Unit, onPick: (AcInfo) 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 found.forEach { info ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
+                        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel)
                             .clickable(role = Role.Button) { onPick(info) }
                             .clearAndSetSemantics { contentDescription = "Air conditioner at ${info.host}" }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -354,7 +356,7 @@ private fun AcControls(ac: AcController, onBack: () -> Unit, onNewKey: () -> Uni
                     Text("Connecting to the AC…", style = MaterialTheme.typography.bodyLarge, color = Tok.Dim)
                 }
             } else {
-                Controls(state, online) { change -> ac.change(change) }
+                Controls(state, online, { ac.toggleDisplay() }) { change -> ac.change(change) }
             }
         }
         if (state != null) {
@@ -382,10 +384,10 @@ private fun AcControls(ac: AcController, onBack: () -> Unit, onNewKey: () -> Uni
 }
 
 @Composable
-private fun Controls(state: AcState?, online: Boolean, change: ((AcState) -> AcState) -> Unit) {
+private fun Controls(state: AcState?, online: Boolean, toggleDisplay: () -> Unit, change: ((AcState) -> AcState) -> Unit) {
     Column(Modifier.alpha(if (online) 1f else 0.4f)) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Tok.Panel).padding(vertical = 20.dp, horizontal = 18.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel).padding(vertical = 20.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text("Set to", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = Tok.Dim)
@@ -457,6 +459,8 @@ private fun Controls(state: AcState?, online: Boolean, change: ((AcState) -> AcS
                     FeatureToggle("Sleep", state.sleep, online, Modifier.weight(1f)) { change { it.copy(sleep = !it.sleep) } }
                 }
             }
+            DisplayLightRow(state.displayOn, online, toggleDisplay)
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -474,7 +478,7 @@ internal fun OptionRow(label: String, value: String?, content: @Composable () ->
 /** An on/off switch for one AC feature; dimmed and inactive when the current mode doesn't offer it. */
 @Composable
 private fun FeatureToggle(label: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Radius.Key)
     Box(
         modifier.height(52.dp).alpha(if (enabled) 1f else 0.4f).clip(shape)
             .background(if (on) Tok.Bone else Tok.Ground)
@@ -485,10 +489,41 @@ private fun FeatureToggle(label: String, on: Boolean, enabled: Boolean, modifier
     ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Tok.Ground else Tok.Dim) }
 }
 
+/** The AC's display light as a full-width switch row. */
+@Composable
+private fun DisplayLightRow(on: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(Radius.Medium)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).alpha(if (enabled) 1f else 0.45f).clip(shape)
+            .background(Tok.Panel)
+            .toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onToggle() })
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = "Display light, ${if (on) "on" else "off"}" },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Display light", style = MaterialTheme.typography.titleSmall, color = Tok.Bone)
+            Text("The lit panel on the front of the AC", style = MaterialTheme.typography.bodySmall, color = Tok.Dim)
+        }
+        Spacer(Modifier.width(16.dp))
+        Box(
+            Modifier.size(width = 56.dp, height = 32.dp).clip(CircleShape)
+                .background(if (on) Tok.Bone else Color.Transparent)
+                .border(2.dp, if (on) Tok.Bone else Tok.Seam, CircleShape)
+                .padding(horizontal = 3.dp),
+        ) {
+            Box(
+                Modifier.align(if (on) Alignment.CenterEnd else Alignment.CenterStart).size(22.dp)
+                    .background(if (on) Tok.Ground else Tok.Dim, CircleShape),
+            )
+        }
+    }
+}
+
 @Composable
 private fun RoundKey(@DrawableRes icon: Int, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.size(64.dp).keyCap(Tok.Key, Tok.KeyLip, Tok.KeyHighlight, pressed = false, radius = null).clip(CircleShape)
+        Modifier.size(64.dp).keyCap(Tok.Key, Tok.KeyLip, Tok.KeyHighlight, pressed = false, radius = null).clip(RoundedCornerShape(30))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -529,7 +564,7 @@ internal fun Field(
         decorationBox = { inner ->
             Box(
                 Modifier.fillMaxWidth().height(52.dp)
-                    .border(if (focused) 2.dp else 1.dp, if (error) Tok.Fault else if (focused) Tok.Signal else Tok.Seam, RoundedCornerShape(12.dp))
+                    .border(if (focused) 2.dp else 1.dp, if (error) Tok.Fault else if (focused) Tok.Signal else Tok.Seam, RoundedCornerShape(Radius.Medium))
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {

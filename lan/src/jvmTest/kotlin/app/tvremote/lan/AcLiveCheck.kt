@@ -106,4 +106,41 @@ class AcLiveCheck {
             link.close()
         }
     }
+
+    /**
+     * Flips the real AC's display light, reads it back, then flips it again to put it as it was.
+     * Runs only with AC_CHANGE=1 on top of the variables above.
+     */
+    @Test
+    fun flipsTheDisplayLightAndRestoresIt() = runBlocking {
+        val id = System.getenv("AC_ID")
+        val tokenFile = System.getenv("AC_TOKEN_FILE")
+        val keyFile = System.getenv("AC_KEY_FILE")
+        assumeTrue(
+            "AC_CHANGE=1 and AC_HOST, AC_ID, AC_TOKEN_FILE, AC_KEY_FILE not all set",
+            System.getenv("AC_CHANGE") == "1" && host != null && id != null && tokenFile != null && keyFile != null,
+        )
+        val token = assertNotNull(hexToBytes(File(tokenFile).readText()), "token file is not hex")
+        val key = assertNotNull(hexToBytes(File(keyFile).readText()), "key file is not hex")
+        val link = AcLink(JvmLanConnector(), host, 6444, id.toLong(), token, key)
+        try {
+            val before = link.state()
+            println("before:    display ${if (before.displayOn) "on" else "off"} (power ${before.power})")
+            val flipped = link.toggleDisplay()
+            println("toggle answered: display ${if (flipped.displayOn) "on" else "off"}")
+            delay(2_000)
+            val readBack = link.state()
+            println("read back: display ${if (readBack.displayOn) "on" else "off"}")
+            val restored = link.toggleDisplay()
+            delay(2_000)
+            val after = link.state()
+            println("restored:  display ${if (after.displayOn) "on" else "off"} (answer to restore: ${if (restored.displayOn) "on" else "off"})")
+            assertEquals(!before.displayOn, readBack.displayOn)
+            assertEquals(before.displayOn, after.displayOn)
+            assertEquals(before.power, after.power)
+            assertEquals(before.target, after.target)
+        } finally {
+            link.close()
+        }
+    }
 }

@@ -253,7 +253,7 @@ private fun Transport(video: VideoState, enabled: Boolean, send: (Command) -> Un
             { send(Command.Video(VideoAction.TOGGLE)) },
             Modifier.weight(1.4f).height(76.dp),
             primary = true,
-        ) { Ico(if (video.playing) Icon.Pause else Icon.Play, tint = Tok.Ground, size = 32.dp) }
+        ) { Ico(if (video.playing) Icon.Pause else Icon.Play, tint = Tok.OnSignal, size = 32.dp) }
         PhysicalKey("Forward 10 seconds", { send(Command.Video(VideoAction.SKIP, 10f)) }, Modifier.weight(1f).height(64.dp), enabled = enabled) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Txt("10", Type.Mono.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium))

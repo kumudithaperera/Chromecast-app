@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenSettingsURLString
+import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
 
 /** The app's one object, made by Swift with the platform pieces Kotlin can't do itself. Call it on the main thread. */
@@ -34,8 +35,19 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
     private val printInbox = PrintInbox()
     private val printer = PrinterController(DefaultsPrinterStore(defaults), PosixLanConnector(), PosixLanConnector(800), PosixLanUdp(), scope)
 
+    private var root: UIViewController? = null
+
     fun viewController(): UIViewController = ComposeUIViewController {
-        App(controller, discovery, browser, defaults, ac, printer, printInbox, ::decodePreview, openSettings = ::openSettings)
+        App(controller, discovery, browser, defaults, ac, printer, printInbox, ::decodePreview, openSettings = ::openSettings, onStyle = ::setStyle)
+    }.also { root = it }
+
+    /** Light or dark for the status bar and keyboard; System hands the choice back to the phone. */
+    private fun setStyle(appearance: Appearance) {
+        root?.overrideUserInterfaceStyle = when (appearance) {
+            Appearance.System -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+            Appearance.Light -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+            Appearance.Dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        }
     }
 
     /** A PDF or picture handed to the app (the share sheet's "Open in"): offers it for printing. */

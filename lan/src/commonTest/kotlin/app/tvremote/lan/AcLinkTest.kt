@@ -45,6 +45,16 @@ class AcLinkTest {
     }
 
     @Test
+    fun flipsTheDisplayLightAndReturnsTheNewState() = runTest {
+        val link = link()
+        assertTrue(link.state().displayOn)
+        assertEquals(false, link.toggleDisplay(beep = true).displayOn)
+        assertEquals(true, ac.lastBeep)
+        assertEquals(true, link.toggleDisplay().displayOn)
+        assertEquals(false, ac.lastBeep)
+    }
+
+    @Test
     fun keepsOneConnectionAcrossCalls() = runTest {
         val link = link()
         repeat(3) { link.state() }

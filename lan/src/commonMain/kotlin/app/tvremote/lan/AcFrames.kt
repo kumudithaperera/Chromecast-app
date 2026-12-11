@@ -77,6 +77,16 @@ internal object AcFrames {
         messageId,
     )
 
+    /**
+     * Flips the AC's display light. The AC has no "set" for it, only a toggle (sent as a query frame, like
+     * msmart-ng's ToggleDisplayCommand); it answers with a state response whose [AcState.displayOn] is the new value.
+     */
+    fun toggleDisplay(messageId: Int, beep: Boolean): ByteArray = frame(
+        QUERY,
+        bytes(0x41, 0x02 or (if (beep) 0x40 else 0), 0x00, 0xFF, 0x02, 0x00, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+        messageId,
+    )
+
     /** Sets the whole state; the AC answers with a state response showing what it applied. */
     fun set(state: AcState, messageId: Int, beep: Boolean): ByteArray {
         val whole = floor(state.target).toInt()

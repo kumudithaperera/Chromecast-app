@@ -69,6 +69,9 @@ class AcLink(
     /** Sends [state] as the AC's whole new state and returns what the AC then reports. */
     suspend fun apply(state: AcState, beep: Boolean = false): AcState = lock.withLock { exchange { AcFrames.set(state, it, beep) } }
 
+    /** Flips the AC's display light and returns what the AC then reports. */
+    suspend fun toggleDisplay(beep: Boolean = false): AcState = lock.withLock { exchange { AcFrames.toggleDisplay(it, beep) } }
+
     fun close() {
         session?.socket?.close()
         session = null

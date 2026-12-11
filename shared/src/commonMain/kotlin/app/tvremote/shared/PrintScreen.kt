@@ -70,7 +70,7 @@ internal fun PrintScreen(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(8.dp))
             Box(
-                Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel).padding(12.dp),
+                Modifier.fillMaxWidth().height(340.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).padding(12.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val shown = preview

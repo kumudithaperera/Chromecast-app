@@ -139,7 +139,7 @@ private fun PrinterFindScreen(printer: PrinterController, printing: String?, onB
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 found.forEach { info ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel)
+                        Modifier.fillMaxWidth().heightIn(min = 84.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel)
                             .clickable(role = Role.Button) { pick(info) }
                             .clearAndSetSemantics { contentDescription = "Printer ${info.name} at ${info.host}" }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -241,7 +241,7 @@ private fun PrinterMain(printer: PrinterController, onBack: () -> Unit) {
                         ProblemCard(problem, "The printer reported this. Check it before printing.") {}
                         Spacer(Modifier.height(12.dp))
                     }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tok.Panel).padding(18.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.Large)).background(Tok.Panel).padding(18.dp)) {
                         Txt(status.model ?: status.name, Type.Title, maxLines = 2)
                         Spacer(Modifier.height(4.dp))
                         Txt("${status.name} · ${ui.host}", Type.Mono.copy(fontSize = 13.sp, color = Tok.Dim), maxLines = 1)
@@ -301,7 +301,7 @@ private fun QueueSection(jobs: List<PrintJob>, cancelling: Set<Int>, online: Boo
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             jobs.forEach { job ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(16.dp)).background(Tok.Panel).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 72.dp).clip(RoundedCornerShape(Radius.Medium)).background(Tok.Panel).padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {

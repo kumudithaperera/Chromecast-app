@@ -62,7 +62,12 @@ internal fun App(
     printInbox: PrintInbox,
     decodePreview: (ByteArray) -> ImageBitmap?,
     openSettings: () -> Unit,
+    onStyle: (Appearance) -> Unit = {},
 ) {
+    var appearance by remember { mutableStateOf(Appearance.from(prefs.get("appearance"))) }
+    Tok.use(isDark(appearance))
+    // Tells the phone, so the status bar and the keyboard match the chosen look.
+    LaunchedEffect(appearance) { onStyle(appearance) }
     val ui by controller.state.collectAsState()
     val acUi by ac.ui.collectAsState()
     val printerUi by printer.ui.collectAsState()
@@ -89,7 +94,7 @@ internal fun App(
       Box(Modifier.weight(1f).fillMaxWidth()) {
         val tv = ui.tv
         when {
-            device == null -> DeviceHome(ui, acUi, printerUi, onOpenTv = { device = Device.Tv }, onOpenAc = { device = Device.Ac }, onOpenPrinter = { device = Device.Printer })
+            device == null -> DeviceHome(ui, acUi, printerUi, appearance, onAppearance = { appearance = it; prefs.set("appearance", it.name) }, onOpenTv = { device = Device.Tv }, onOpenAc = { device = Device.Ac }, onOpenPrinter = { device = Device.Printer })
             device == Device.Ac -> AcFlow(ac, onBack = toDevices)
             device == Device.Printer -> PrinterFlow(printer, printInbox, decodePreview, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(

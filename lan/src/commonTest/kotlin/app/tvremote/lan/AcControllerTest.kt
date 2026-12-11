@@ -99,6 +99,27 @@ class AcControllerTest {
     }
 
     @Test
+    fun theDisplayLightFlipsOnceForEachTap() = runTest {
+        val c = controller(MemoryStore(AcSetup(info.host, 6444, info.id, token, key)))
+        c.setVisible(true)
+        runCurrent()
+        assertEquals(true, c.ui.value.state?.displayOn)
+        c.toggleDisplay()
+        assertEquals(false, c.ui.value.state?.displayOn)
+        advanceTimeBy(200)
+        runCurrent()
+        assertEquals(false, ac.displayOn)
+        assertEquals(true, ac.lastBeep)
+        // Two quick taps are two flips, not one: they must not merge.
+        c.toggleDisplay()
+        c.toggleDisplay()
+        advanceTimeBy(400)
+        runCurrent()
+        assertEquals(false, ac.displayOn)
+        assertEquals(false, c.ui.value.state?.displayOn)
+    }
+
+    @Test
     fun quickChangesSendOnlyTheLatest() = runTest {
         val c = controller(MemoryStore(AcSetup(info.host, 6444, info.id, token, key)))
         c.setVisible(true)

@@ -20,7 +20,6 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
-        UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSLocalNetworkUsageDescription: Finds your TV, air conditioner and printer on this Wi-Fi and controls them.
         NSBonjourServices: [_androidtvremote2._tcp]
