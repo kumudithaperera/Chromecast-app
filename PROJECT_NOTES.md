@@ -297,6 +297,14 @@ Implements the "(revamp)" frames on the Doop canvas (placed above each original)
 - **Where the key lives.** `.secrets/midea-ac/` in the main checkout (token, key, and `ac.env` with all four variables), owner-only, ignored through `.git/info/exclude` (not `.gitignore`, so it's never committed). Run the checks with `set -a; . "<checkout>/.secrets/midea-ac/ac.env"; set +a`.
 - **Control check (12/11).** `AC_CHANGE=1` adds `changesTheTargetAndRestoresIt`: target 28 → 27, read back 27, restored to 28 with mode and power unchanged. Passed on the real AC.
 
+## AC screens (Phase 3 of the universal remote, 12/11)
+
+- **Flow.** The AC row on All devices opens: Find it (sweeps the /24 every 3 s; an IP field for when it doesn't show), Paste its key (token and key, checked for length and hex before Connect; saved only if the AC answers with them), then the controls: set temperature with − / +, room temperature, Mode, Fan speed, Swing, and Turn on / off. Problems show as cards: can't reach it (Try again, Find it again) and key refused (Paste a new key). The menu has Find it again, Paste a new key and Forget this AC.
+- **Shared logic in `lan/`.** `AcController` holds the saved setup, polls every 15 s while the AC screen or All devices is showing (stops in the background), sends changes at once and shows them before the AC confirms. `AcChoices` maps the AC's values to the on-screen choices (fan 101/102 is Auto). `findAcs` and `LanUdp` do discovery by unicast to every address on the subnet, so iOS needs no multicast entitlement. Sockets: `JvmLanUdp` for Android, `PosixLan.kt` (BSD sockets) for iPhone.
+- **Where the key is kept.** iPhone: Keychain item `midea.ac`. Android: private prefs, sealed with AES-GCM under an Android Keystore key (`KeystoreAcStore`); app backup is already off.
+- **Tests.** `AcControllerTest` (13, jvm and macOS) runs the controller against `FakeAc`. `PosixLiveCheck` (macOS, env-gated) ran the iPhone socket code on the Mac: the sweep found 192.168.0.109 and read its state. `AcLiveCheck.sweepFindsTheAc` does the same on jvm.
+- **Checked (12/11).** iPhone 16: built, installed and launched; the screens themselves not yet looked at. Android: builds; not installed (no phone attached).
+
 ## Next steps
 
 - [x] Confirm phone platform (Android or iPhone). Android.

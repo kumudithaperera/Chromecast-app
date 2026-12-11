@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tvremote.atv.KeyValueStore
+import app.tvremote.lan.AcController
 import app.tvremote.atv.browser.BrowserLink
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,9 +54,11 @@ internal fun App(
     discovery: Discovery,
     browser: BrowserLink,
     prefs: KeyValueStore,
+    ac: AcController,
     openSettings: () -> Unit,
 ) {
     val ui by controller.state.collectAsState()
+    val acUi by ac.ui.collectAsState()
     // The app always opens on All devices; null means that screen is showing.
     var device by remember { mutableStateOf<Device?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -75,7 +78,8 @@ internal fun App(
       Box(Modifier.weight(1f).fillMaxWidth()) {
         val tv = ui.tv
         when {
-            device == null -> DeviceHome(ui, onOpenTv = { device = Device.Tv })
+            device == null -> DeviceHome(ui, acUi, onOpenTv = { device = Device.Tv }, onOpenAc = { device = Device.Ac })
+            device == Device.Ac -> AcFlow(ac, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,
@@ -122,8 +126,8 @@ internal fun App(
     }
 }
 
-/** What the app can control. Only the TV works so far. */
-internal enum class Device { Tv }
+/** What the app can control. The printer comes later. */
+internal enum class Device { Tv, Ac }
 
 internal enum class Tab(val label: String, val icon: Icon) { Remote("Remote", Icon.Tv), Browser("Browser", Icon.MousePointer) }
 

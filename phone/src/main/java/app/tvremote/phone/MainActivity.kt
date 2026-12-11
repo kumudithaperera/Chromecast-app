@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             TvRemoteTheme {
                 AppRoot(
                     controller = app.controller,
+                    ac = app.ac,
                     discovery = app.discovery,
                     browser = app.browser,
                     prefs = app.prefs,
@@ -51,11 +52,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.controller.onForeground()
+        app.ac.onForeground()
     }
 
     override fun onStop() {
         super.onStop()
         app.controller.onBackground()
+        app.ac.onBackground()
     }
 
     private fun startVoiceTyping() {

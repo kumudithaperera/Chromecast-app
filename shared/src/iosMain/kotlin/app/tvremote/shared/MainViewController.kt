@@ -3,6 +3,9 @@ package app.tvremote.shared
 import androidx.compose.ui.window.ComposeUIViewController
 import app.tvremote.atv.TvController
 import app.tvremote.atv.browser.BrowserLink
+import app.tvremote.lan.AcController
+import app.tvremote.lan.PosixLanConnector
+import app.tvremote.lan.PosixLanUdp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,21 +29,24 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
     )
     private val browser = BrowserLink(IosConnector(browserTls), KeychainStore(secrets), scope)
     private val discovery = IosDiscovery(bonjour)
+    private val ac = AcController(KeychainAcStore(secrets), PosixLanConnector(), PosixLanUdp(), scope)
 
     fun viewController(): UIViewController = ComposeUIViewController {
-        App(controller, discovery, browser, defaults, openSettings = ::openSettings)
+        App(controller, discovery, browser, defaults, ac, openSettings = ::openSettings)
     }
 
     fun onForeground() {
         discovery.setForeground(true)
         controller.onForeground()
         browser.onForeground()
+        ac.onForeground()
     }
 
     fun onBackground() {
         discovery.setForeground(false)
         controller.onBackground()
         browser.onBackground()
+        ac.onBackground()
     }
 
     private fun openSettings() {

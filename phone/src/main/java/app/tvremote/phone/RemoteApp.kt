@@ -1,7 +1,11 @@
 package app.tvremote.phone
 
 import android.app.Application
+import app.tvremote.lan.AcController
+import app.tvremote.lan.JvmLanConnector
+import app.tvremote.lan.JvmLanUdp
 import app.tvremote.phone.data.BrowserLink
+import app.tvremote.phone.data.KeystoreAcStore
 import app.tvremote.phone.data.Prefs
 import app.tvremote.phone.data.TvController
 import app.tvremote.phone.data.TvDiscovery
@@ -17,6 +21,7 @@ class RemoteApp : Application() {
     val prefs by lazy { Prefs(this) }
     val browser by lazy { BrowserLink(prefs) }
     val notes by lazy { WatchNotes(this) }
+    val ac by lazy { AcController(KeystoreAcStore(this), JvmLanConnector(), JvmLanUdp(), controller.scope) }
 
     override fun onCreate() {
         super.onCreate()

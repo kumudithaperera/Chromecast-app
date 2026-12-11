@@ -32,10 +32,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.tvremote.atv.UiState
+import app.tvremote.lan.AcChoices
+import app.tvremote.lan.AcStatus
+import app.tvremote.lan.AcUi
 
-/** "All devices": the first screen. Only the TV works so far; the AC and printer rows say they are coming. */
+/** "All devices": the first screen. The TV and the AC work; the printer row says it is coming. */
 @Composable
-internal fun DeviceHome(ui: UiState, onOpenTv: () -> Unit) {
+internal fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 24.dp)) {
             Txt("All devices", Type.Display)
@@ -49,7 +52,11 @@ internal fun DeviceHome(ui: UiState, onOpenTv: () -> Unit) {
                 } else {
                     DeviceRow(Icon.Tv, "TV", "Chromecast with Google TV · set up", null, onOpenTv)
                 }
-                DeviceRow(Icon.AirVent, "Air conditioner", "Coming soon", null, onClick = null)
+                if (ac.host != null) {
+                    DeviceRow(Icon.AirVent, "Air conditioner", AcChoices.status(ac), acLamp(ac.status), onOpenAc)
+                } else {
+                    DeviceRow(Icon.AirVent, "Air conditioner", "Midea · set up", null, onOpenAc)
+                }
                 DeviceRow(Icon.Printer, "Printer", "Coming soon", null, onClick = null)
             }
         }
@@ -112,4 +119,11 @@ private fun DeviceRow(icon: Icon, name: String, status: String, lamp: Lamp?, onC
         }
         if (onClick != null) Ico(Icon.ChevronRight, tint = Tok.Dim, size = 20.dp)
     }
+}
+
+private fun acLamp(status: AcStatus): Lamp = when (status) {
+    AcStatus.Online -> Lamp.Ok
+    AcStatus.Connecting -> Lamp.Busy
+    AcStatus.Idle -> Lamp.Idle
+    AcStatus.Unreachable, AcStatus.KeyRejected -> Lamp.Fault
 }

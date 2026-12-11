@@ -138,7 +138,7 @@ internal fun HeaderButton(icon: Icon, description: String, onClick: () -> Unit) 
     ) { Ico(icon) }
 }
 
-internal enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault) }
+internal enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault), Idle(Tok.Dim) }
 
 /** A connection problem with a title, an explanation and its actions in a row underneath. */
 @Composable

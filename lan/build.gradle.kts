@@ -37,3 +37,13 @@ tasks.named<Test>("jvmTest") {
         System.getenv(name)?.let { inputs.property(name, it) }
     }
 }
+
+// PosixLiveCheck (the iPhone's socket code, run on the Mac) reads the same settings.
+tasks.named<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest>("macosArm64Test") {
+    listOf("AC_HOST", "AC_TOKEN_FILE", "AC_KEY_FILE").forEach { name ->
+        System.getenv(name)?.let {
+            inputs.property(name, it)
+            environment(name, it)
+        }
+    }
+}

@@ -38,14 +38,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tvremote.phone.R
+import app.tvremote.lan.AcChoices
+import app.tvremote.lan.AcStatus
+import app.tvremote.lan.AcUi
 import app.tvremote.phone.data.UiState
 
-/** What the app can control. Only the TV works so far. */
-enum class Device { TV }
+/** What the app can control. */
+enum class Device { TV, AC }
 
-/** "All devices": the first screen. Only the TV works so far; the AC and printer rows say they are coming. */
+/** "All devices": the first screen. The TV and the AC work; the printer row says it is coming. */
 @Composable
-fun DeviceHome(ui: UiState, onOpenTv: () -> Unit) {
+fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 28.dp)) {
             Text("All devices", style = MaterialTheme.typography.displaySmall, color = Tok.Bone)
@@ -59,7 +62,11 @@ fun DeviceHome(ui: UiState, onOpenTv: () -> Unit) {
                 } else {
                     DeviceRow(R.drawable.ic_tv, "TV", "Chromecast with Google TV · set up", null, onOpenTv)
                 }
-                DeviceRow(R.drawable.ic_air_vent, "Air conditioner", "Coming soon", null, onClick = null)
+                if (ac.host != null) {
+                    DeviceRow(R.drawable.ic_air_vent, "Air conditioner", AcChoices.status(ac), acLamp(ac.status), onOpenAc)
+                } else {
+                    DeviceRow(R.drawable.ic_air_vent, "Air conditioner", "Midea · set up", null, onOpenAc)
+                }
                 DeviceRow(R.drawable.ic_printer, "Printer", "Coming soon", null, onClick = null)
             }
         }
@@ -120,4 +127,11 @@ private fun DeviceRow(@DrawableRes icon: Int, name: String, status: String, lamp
         }
         if (onClick != null) Ico(R.drawable.ic_chevron_right, tint = Tok.Dim, size = 20.dp)
     }
+}
+
+private fun acLamp(status: AcStatus): Lamp = when (status) {
+    AcStatus.Online -> Lamp.Ok
+    AcStatus.Connecting -> Lamp.Busy
+    AcStatus.Idle -> Lamp.Idle
+    AcStatus.Unreachable, AcStatus.KeyRejected -> Lamp.Fault
 }

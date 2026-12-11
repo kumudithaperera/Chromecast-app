@@ -46,6 +46,15 @@ class AcLiveCheck {
     }
 
     @Test
+    fun sweepFindsTheAc() = runBlocking {
+        assumeTrue("AC_HOST not set", host != null)
+        val found = findAcs(JvmLanUdp())
+        println("sweep found: ${found.map { "${it.host} v${it.version}" }}")
+        assertNotNull(found.firstOrNull { it.host == host }, "the sweep did not find $host")
+        Unit
+    }
+
+    @Test
     fun readsTheState() = runBlocking {
         val id = System.getenv("AC_ID")
         val tokenFile = System.getenv("AC_TOKEN_FILE")

@@ -22,7 +22,7 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UIUserInterfaceStyle: Dark
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSLocalNetworkUsageDescription: Finds your TV on this Wi-Fi and sends it remote control keys.
+        NSLocalNetworkUsageDescription: Finds your TV and air conditioner on this Wi-Fi and controls them.
         NSBonjourServices: [_androidtvremote2._tcp]
     settings:
       base:

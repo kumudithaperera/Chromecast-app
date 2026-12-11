@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.tvremote.lan.AcController
 import app.tvremote.phone.R
 import app.tvremote.phone.data.BrowserLink
 import app.tvremote.phone.data.Connection
@@ -77,8 +78,9 @@ val HEX_KEYS = listOf(
 )
 
 @Composable
-fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
+fun AppRoot(controller: TvController, ac: AcController, discovery: TvDiscovery, browser: BrowserLink, prefs: Prefs, notes: WatchNotes, onVoice: () -> Unit) {
     val ui by controller.state.collectAsState()
+    val acUi by ac.ui.collectAsState()
     // The app always opens on All devices; null means that screen is showing.
     var device by rememberSaveable { mutableStateOf<Device?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
@@ -90,7 +92,8 @@ fun AppRoot(controller: TvController, discovery: TvDiscovery, browser: BrowserLi
 
     Box(Modifier.fillMaxSize().background(Tok.Ground)) {
         when {
-            device == null -> DeviceHome(ui, onOpenTv = { device = Device.TV })
+            device == null -> DeviceHome(ui, acUi, onOpenTv = { device = Device.TV }, onOpenAc = { device = Device.AC })
+            device == Device.AC -> AcFlow(ac, onBack = toDevices)
             ui.tv == null || picking -> TvPickerScreen(
                 discovery = discovery,
                 current = ui.tv,

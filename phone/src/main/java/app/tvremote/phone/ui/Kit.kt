@@ -289,7 +289,7 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     ) { Text(text, style = MaterialTheme.typography.labelLarge, color = color) }
 }
 
-enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault) }
+enum class Lamp(val color: Color) { Ok(Tok.Ok), Busy(Tok.Signal), Fault(Tok.Fault), Idle(Tok.Dim) }
 
 /** Screen header: title, a status lamp line, and optional trailing actions. */
 @Composable
