@@ -97,7 +97,7 @@ fun AcFlow(ac: AcController, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AcHeader(title: String, status: String, lamp: Lamp?, onBack: () -> Unit, menu: (@Composable () -> Unit)? = null) {
+internal fun AcHeader(title: String, status: String, lamp: Lamp?, onBack: () -> Unit, menu: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         HeaderButton(R.drawable.ic_arrow_left, "Back", onBack)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}) {
@@ -496,7 +496,7 @@ private fun RoundKey(@DrawableRes icon: Int, description: String, enabled: Boole
 }
 
 @Composable
-private fun Tips(tips: List<String>) {
+internal fun Tips(tips: List<String>) {
     tips.forEachIndexed { i, tip ->
         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.size(22.dp).border(1.dp, Tok.Seam, CircleShape), contentAlignment = Alignment.Center) {
@@ -509,7 +509,7 @@ private fun Tips(tips: List<String>) {
 }
 
 @Composable
-private fun Field(
+internal fun Field(
     value: String,
     onChange: (String) -> Unit,
     label: String,
@@ -541,7 +541,7 @@ private fun Field(
     )
 }
 
-private fun looksLikeIpv4(s: String): Boolean {
+internal fun looksLikeIpv4(s: String): Boolean {
     val parts = s.split('.')
     return parts.size == 4 && parts.all { p -> p.isNotEmpty() && p.length <= 3 && p.all(Char::isDigit) && p.toInt() <= 255 }
 }

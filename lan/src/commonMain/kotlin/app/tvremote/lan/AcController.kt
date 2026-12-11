@@ -242,6 +242,9 @@ interface LanUdp {
      * is null, and returns the (sender address, reply) pairs heard within [listen].
      */
     suspend fun ask(host: String?, ports: List<Int>, request: ByteArray, listen: Duration): List<Pair<String, ByteArray>>
+
+    /** Every other address on the phone's Wi-Fi network, for sweeps that aren't UDP (finding a printer). */
+    suspend fun hosts(): List<String> = emptyList()
 }
 
 /** Midea ACs answering on the Wi-Fi, or at [host] only. */

@@ -191,6 +191,8 @@ class PosixLanUdp : LanUdp {
             replies
         }
 
+    override suspend fun hosts(): List<String> = withContext(Dispatchers.IO) { subnetHosts() }
+
     /** The other addresses on the Wi-Fi (en0), or on the first other private IPv4 network. */
     private fun subnetHosts(): List<String> = memScoped {
         val list = allocPointerTo<ifaddrs>()

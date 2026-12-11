@@ -80,7 +80,7 @@ internal fun AcFlow(ac: AcController, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AcHeader(title: String, status: String, lamp: Lamp?, onBack: () -> Unit, menu: (@Composable () -> Unit)? = null) {
+internal fun AcHeader(title: String, status: String, lamp: Lamp?, onBack: () -> Unit, menu: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         HeaderButton(Icon.ArrowLeft, "Back", onBack)
         Column(Modifier.weight(1f).padding(horizontal = 8.dp).semantics(mergeDescendants = true) {}) {
@@ -473,7 +473,7 @@ private fun RoundKey(icon: Icon, description: String, enabled: Boolean, onClick:
 
 /** Numbered help steps. */
 @Composable
-private fun Tips(tips: List<String>) {
+internal fun Tips(tips: List<String>) {
     tips.forEachIndexed { i, tip ->
         Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
             Box(Modifier.size(22.dp).border(1.dp, Tok.Seam, CircleShape), contentAlignment = Alignment.Center) {
@@ -487,7 +487,7 @@ private fun Tips(tips: List<String>) {
 
 /** A single-line monospace field with a hairline box: yellow when focused, fault red on [error]. */
 @Composable
-private fun Field(
+internal fun Field(
     state: androidx.compose.foundation.text.input.TextFieldState,
     label: String,
     placeholder: String,
@@ -528,7 +528,7 @@ private fun Field(
 }
 
 /** No spaces or line breaks, at most [max] characters. */
-private class TrimTo(private val max: Int) : InputTransformation {
+internal class TrimTo(private val max: Int) : InputTransformation {
     override fun androidx.compose.foundation.text.input.TextFieldBuffer.transformInput() {
         val text = asCharSequence().toString()
         val trimmed = text.filterNot { it.isWhitespace() }.take(max)

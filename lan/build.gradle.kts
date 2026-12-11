@@ -33,7 +33,7 @@ kotlin {
 
 // AcLiveCheck reads its settings from the environment; Gradle must not cache a run that skipped it.
 tasks.named<Test>("jvmTest") {
-    listOf("AC_HOST", "AC_ID", "AC_TOKEN_FILE", "AC_KEY_FILE", "AC_CHANGE").forEach { name ->
+    listOf("AC_HOST", "AC_ID", "AC_TOKEN_FILE", "AC_KEY_FILE", "AC_CHANGE", "PRINTER_HOST").forEach { name ->
         System.getenv(name)?.let { inputs.property(name, it) }
     }
 }

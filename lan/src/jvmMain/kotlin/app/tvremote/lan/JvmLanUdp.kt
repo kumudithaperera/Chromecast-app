@@ -43,6 +43,8 @@ class JvmLanUdp : LanUdp {
             replies
         }
 
+    override suspend fun hosts(): List<String> = withContext(Dispatchers.IO) { subnetHosts().map { it.hostAddress } }
+
     /** Every address of the first private IPv4 network this device is on, at most 1022 of them. */
     private fun subnetHosts(): List<InetAddress> {
         val address = NetworkInterface.getNetworkInterfaces().toList()

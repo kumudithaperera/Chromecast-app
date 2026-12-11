@@ -5,6 +5,7 @@ import app.tvremote.atv.TvController
 import app.tvremote.atv.browser.BrowserLink
 import app.tvremote.lan.AcController
 import app.tvremote.lan.PosixLanConnector
+import app.tvremote.lan.PrinterController
 import app.tvremote.lan.PosixLanUdp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,9 +31,10 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
     private val browser = BrowserLink(IosConnector(browserTls), KeychainStore(secrets), scope)
     private val discovery = IosDiscovery(bonjour)
     private val ac = AcController(KeychainAcStore(secrets), PosixLanConnector(), PosixLanUdp(), scope)
+    private val printer = PrinterController(DefaultsPrinterStore(defaults), PosixLanConnector(), PosixLanConnector(800), PosixLanUdp(), scope)
 
     fun viewController(): UIViewController = ComposeUIViewController {
-        App(controller, discovery, browser, defaults, ac, openSettings = ::openSettings)
+        App(controller, discovery, browser, defaults, ac, printer, openSettings = ::openSettings)
     }
 
     fun onForeground() {
@@ -40,6 +42,7 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
         controller.onForeground()
         browser.onForeground()
         ac.onForeground()
+        printer.onForeground()
     }
 
     fun onBackground() {
@@ -47,6 +50,7 @@ class RemoteApp(tls: IosTls, browserTls: IosTls, keychain: IosKeychain, secrets:
         controller.onBackground()
         browser.onBackground()
         ac.onBackground()
+        printer.onBackground()
     }
 
     private fun openSettings() {

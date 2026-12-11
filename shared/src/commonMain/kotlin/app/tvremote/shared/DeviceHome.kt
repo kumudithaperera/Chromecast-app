@@ -35,10 +35,13 @@ import app.tvremote.atv.UiState
 import app.tvremote.lan.AcChoices
 import app.tvremote.lan.AcStatus
 import app.tvremote.lan.AcUi
+import app.tvremote.lan.PrinterChoices
+import app.tvremote.lan.PrinterConn
+import app.tvremote.lan.PrinterUi
 
-/** "All devices": the first screen. The TV and the AC work; the printer row says it is coming. */
+/** "All devices": the first screen: the TV, the AC and the printer. */
 @Composable
-internal fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit) {
+internal fun DeviceHome(ui: UiState, ac: AcUi, printer: PrinterUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit, onOpenPrinter: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 24.dp)) {
             Txt("All devices", Type.Display)
@@ -57,7 +60,11 @@ internal fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: (
                 } else {
                     DeviceRow(Icon.AirVent, "Air conditioner", "Midea · set up", null, onOpenAc)
                 }
-                DeviceRow(Icon.Printer, "Printer", "Coming soon", null, onClick = null)
+                if (printer.host != null) {
+                    DeviceRow(Icon.Printer, "Printer", PrinterChoices.status(printer), printerLamp(printer.conn), onOpenPrinter)
+                } else {
+                    DeviceRow(Icon.Printer, "Printer", "Wi-Fi printer · set up", null, onOpenPrinter)
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
@@ -126,4 +133,11 @@ private fun acLamp(status: AcStatus): Lamp = when (status) {
     AcStatus.Connecting -> Lamp.Busy
     AcStatus.Idle -> Lamp.Idle
     AcStatus.Unreachable, AcStatus.KeyRejected -> Lamp.Fault
+}
+
+private fun printerLamp(conn: PrinterConn): Lamp = when (conn) {
+    PrinterConn.Online -> Lamp.Ok
+    PrinterConn.Connecting -> Lamp.Busy
+    PrinterConn.Idle -> Lamp.Idle
+    PrinterConn.Unreachable -> Lamp.Fault
 }

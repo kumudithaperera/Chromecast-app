@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 AppRoot(
                     controller = app.controller,
                     ac = app.ac,
+                    printer = app.printer,
                     discovery = app.discovery,
                     browser = app.browser,
                     prefs = app.prefs,
@@ -53,12 +54,14 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         app.controller.onForeground()
         app.ac.onForeground()
+        app.printer.onForeground()
     }
 
     override fun onStop() {
         super.onStop()
         app.controller.onBackground()
         app.ac.onBackground()
+        app.printer.onBackground()
     }
 
     private fun startVoiceTyping() {

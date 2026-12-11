@@ -41,14 +41,17 @@ import app.tvremote.phone.R
 import app.tvremote.lan.AcChoices
 import app.tvremote.lan.AcStatus
 import app.tvremote.lan.AcUi
+import app.tvremote.lan.PrinterChoices
+import app.tvremote.lan.PrinterConn
+import app.tvremote.lan.PrinterUi
 import app.tvremote.phone.data.UiState
 
 /** What the app can control. */
-enum class Device { TV, AC }
+enum class Device { TV, AC, PRINTER }
 
-/** "All devices": the first screen. The TV and the AC work; the printer row says it is coming. */
+/** "All devices": the first screen. The TV, the AC and the printer. */
 @Composable
-fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit) {
+fun DeviceHome(ui: UiState, ac: AcUi, printer: PrinterUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit, onOpenPrinter: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 28.dp)) {
             Text("All devices", style = MaterialTheme.typography.displaySmall, color = Tok.Bone)
@@ -67,7 +70,11 @@ fun DeviceHome(ui: UiState, ac: AcUi, onOpenTv: () -> Unit, onOpenAc: () -> Unit
                 } else {
                     DeviceRow(R.drawable.ic_air_vent, "Air conditioner", "Midea · set up", null, onOpenAc)
                 }
-                DeviceRow(R.drawable.ic_printer, "Printer", "Coming soon", null, onClick = null)
+                if (printer.host != null) {
+                    DeviceRow(R.drawable.ic_printer, "Printer", PrinterChoices.status(printer), printerLamp(printer.conn), onOpenPrinter)
+                } else {
+                    DeviceRow(R.drawable.ic_printer, "Printer", "Wi-Fi printer · set up", null, onOpenPrinter)
+                }
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
@@ -134,4 +141,11 @@ private fun acLamp(status: AcStatus): Lamp = when (status) {
     AcStatus.Connecting -> Lamp.Busy
     AcStatus.Idle -> Lamp.Idle
     AcStatus.Unreachable, AcStatus.KeyRejected -> Lamp.Fault
+}
+
+private fun printerLamp(conn: PrinterConn): Lamp = when (conn) {
+    PrinterConn.Online -> Lamp.Ok
+    PrinterConn.Connecting -> Lamp.Busy
+    PrinterConn.Idle -> Lamp.Idle
+    PrinterConn.Unreachable -> Lamp.Fault
 }

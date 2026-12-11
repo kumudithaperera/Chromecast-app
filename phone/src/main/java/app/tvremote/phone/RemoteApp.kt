@@ -4,6 +4,8 @@ import android.app.Application
 import app.tvremote.lan.AcController
 import app.tvremote.lan.JvmLanConnector
 import app.tvremote.lan.JvmLanUdp
+import app.tvremote.lan.PrinterController
+import app.tvremote.phone.data.PrefsPrinterStore
 import app.tvremote.phone.data.BrowserLink
 import app.tvremote.phone.data.KeystoreAcStore
 import app.tvremote.phone.data.Prefs
@@ -21,6 +23,7 @@ class RemoteApp : Application() {
     val prefs by lazy { Prefs(this) }
     val browser by lazy { BrowserLink(prefs) }
     val notes by lazy { WatchNotes(this) }
+    val printer by lazy { PrinterController(PrefsPrinterStore(this), JvmLanConnector(), JvmLanConnector(800), JvmLanUdp(), controller.scope) }
     val ac by lazy { AcController(KeystoreAcStore(this), JvmLanConnector(), JvmLanUdp(), controller.scope) }
 
     override fun onCreate() {
